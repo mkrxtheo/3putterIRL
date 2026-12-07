@@ -96,7 +96,7 @@
 
     .hud-pills {
       display: flex;
-      gap: 5px;
+      gap: 6px;
       align-items: center;
     }
 
@@ -104,7 +104,7 @@
       background: var(--card);
       border: 2px solid var(--ink);
       border-radius: 999px;
-      padding: 3px 9px;
+      padding: 3px 10px;
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
@@ -123,20 +123,6 @@
     .pill.accent {
       background: var(--accent);
       color: #FFF;
-    }
-
-    .icon-btn {
-      background: var(--card);
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .icon-btn.active {
-      background: var(--ink);
-      color: var(--bg);
     }
 
     /* Game Canvas Area */
@@ -237,44 +223,6 @@
     .btn-sm:active {
       transform: translateY(2px);
       box-shadow: 0 0 0 var(--ink);
-    }
-
-    /* Editor Toolbar */
-    #editor-bar {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      padding: 8px 12px;
-      background: #F2EFE9;
-      border-top: 3px solid var(--ink);
-      z-index: 12;
-    }
-
-    #editor-bar.active {
-      display: flex;
-    }
-
-    .editor-row {
-      display: flex;
-      gap: 5px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-
-    .tool-btn {
-      background: var(--card);
-      border: 2px solid var(--ink);
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .tool-btn.selected {
-      background: var(--accent);
-      color: #FFF;
     }
 
     /* Overlays & Modals */
@@ -404,18 +352,6 @@
       background: var(--card);
       color: var(--ink);
     }
-
-    textarea.json-box {
-      width: 100%;
-      height: 110px;
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      padding: 8px;
-      font-family: monospace;
-      font-size: 11px;
-      margin-bottom: 10px;
-      resize: none;
-    }
   </style>
 </head>
 <body>
@@ -426,7 +362,6 @@
         <div class="pill clickable" id="hud-hole" title="Randomize or Jump to Seed">Hole #1 ∞</div>
         <div class="pill" id="hud-par">Par 3</div>
         <div class="pill accent" id="hud-putts" title="Putts used of 3 allowed">0 / 3</div>
-        <button class="icon-btn" id="btn-edit-toggle" title="Level Editor">EDIT</button>
       </div>
     </header>
 
@@ -507,41 +442,6 @@
           <button class="btn-secondary" id="btn-close-seed">BACK TO GREEN</button>
         </div>
       </div>
-
-      <!-- JSON Import/Export Modal -->
-      <div class="overlay hidden" id="screen-json">
-        <div class="card">
-          <h2>HOLE JSON</h2>
-          <p>Copy this layout or paste JSON to load a custom green.</p>
-          <textarea class="json-box" id="json-textarea"></textarea>
-          <button class="btn-primary" id="btn-apply-json">LOAD &amp; PLAY JSON</button>
-          <button class="btn-secondary" id="btn-copy-json">COPY TO CLIPBOARD</button>
-          <button class="btn-secondary" id="btn-close-json">CLOSE</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Level Editor Toolbar -->
-    <div id="editor-bar">
-      <div class="editor-row">
-        <button class="tool-btn selected" data-tool="move">Move Tee/Cup</button>
-        <button class="tool-btn" data-tool="wall">+ Wall</button>
-        <button class="tool-btn" data-tool="sand">+ Sand</button>
-        <button class="tool-btn" data-tool="water">+ Water</button>
-        <button class="tool-btn" data-tool="boost">+ Boost</button>
-        <button class="tool-btn" data-tool="delete">Erase</button>
-      </div>
-      <div class="editor-row" style="justify-content: space-between; align-items: center;">
-        <div style="display:flex; gap:5px; align-items:center;">
-          <button class="tool-btn" id="btn-par-minus">Par -</button>
-          <span id="editor-par-lbl" style="font-size:11px;font-weight:900;">Par: 3</span>
-          <button class="tool-btn" id="btn-par-plus">Par +</button>
-        </div>
-        <div style="display:flex; gap:5px;">
-          <button class="tool-btn" id="btn-clear-objs">Clear</button>
-          <button class="tool-btn" id="btn-open-json">JSON</button>
-        </div>
-      </div>
     </div>
 
     <footer>
@@ -564,7 +464,7 @@
       const H = 660;
       const WALL_PAD = 18;
       const BALL_R = 9;
-      const HOLE_R = 15;
+      const HOLE_R = 14.5;
       const MAX_PUTTS = 3;
 
       // Audio Synthesizer (Web Audio API)
@@ -647,28 +547,35 @@
         seed: 1,
         name: "The Warmup",
         par: 3,
-        ballStart: { x: 195, y: 555 },
-        holePos: { x: 195, y: 120 },
-        walls: [],
-        sandTraps: [
-          { x: 55, y: 290, w: 80, h: 90 },
-          { x: 255, y: 290, w: 80, h: 90 }
+        ballStart: { x: 195, y: 565 },
+        holePos: { x: 195, y: 110 },
+        walls: [
+          { x: 18, y: 390, w: 155, h: 18 },
+          { x: 217, y: 245, w: 155, h: 18 }
         ],
-        waterHazards: [],
+        sandTraps: [
+          { x: 145, y: 445, w: 100, h: 75 },
+          { x: 135, y: 145, w: 120, h: 72 }
+        ],
+        waterHazards: [
+          { x: 52, y: 295, w: 92, h: 64 }
+        ],
         boosts: [],
-        movers: []
+        movers: [
+          { x: 110, y: 320, w: 105, h: 16, minX: 34, maxX: 250, speed: 120, dir: 1, axis: 'x' }
+        ]
       };
 
       const ADJECTIVES = [
-        "Emerald", "Royal", "Crooked", "Sunken", "Windy", "Velvet", "Twin", "Narrow",
-        "Grand", "Hidden", "Solar", "Drift", "Mirage", "Bramble", "Echo", "Cobalt"
+        "Razor", "Crooked", "Sunken", "Treacherous", "Brutal", "Twisted", "Narrow",
+        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer", " Gauntlet"
       ];
       const NOUNS = [
-        "Fairway", "Ridge", "Basin", "Crossing", "Canyon", "Bend", "Terrace", "Links",
-        "Chute", "Approach", "Hollow", "Spire", "Lagoon", "Overlook", "Switchback", "Green"
+        "Dogleg", "Ridge", "Basin", "Crossing", "Chute", "Bend", "Lagoon", "Links",
+        "Pinch", "Approach", "Hollow", "Spire", "Rapids", "Overlook", "Switchback", "Green"
       ];
 
-      function rectsOverlap(a, b, pad = 12) {
+      function rectsOverlap(a, b, pad = 10) {
         return !(
           a.x + a.w + pad < b.x ||
           a.x - pad > b.x + b.w ||
@@ -677,154 +584,214 @@
         );
       }
 
-      function isPathClear(p1, p2, obstacles, clearance = 20) {
-        const steps = 28;
+      function pointNearRect(px, py, rect, margin) {
+        return (
+          px > rect.x - margin &&
+          px < rect.x + rect.w + margin &&
+          py > rect.y - margin &&
+          py < rect.y + rect.h + margin
+        );
+      }
+
+      function isPathClear(p1, p2, obstacles, clearance = 22) {
+        const steps = 32;
         for (let i = 1; i < steps; i++) {
           const t = i / steps;
           const px = p1.x + (p2.x - p1.x) * t;
           const py = p1.y + (p2.y - p1.y) * t;
           for (const obs of obstacles) {
-            if (
-              px > obs.x - clearance &&
-              px < obs.x + obs.w + clearance &&
-              py > obs.y - clearance &&
-              py < obs.y + obs.h + clearance
-            ) {
-              return false;
-            }
+            if (pointNearRect(px, py, obs, clearance)) return false;
           }
         }
         return true;
       }
 
-      function generateUnlimitedHole(holeNumber, explicitSeed = null) {
+      // Check that there is at least one clean multi-segment / bank corridor from tee to cup
+      function hasSolvableCorridor(ballStart, holePos, walls, waterHazards) {
+        const blockers = [...walls, ...waterHazards];
+        const waypoints = [
+          { x: WALL_PAD + 34, y: 465 },
+          { x: W - WALL_PAD - 34, y: 465 },
+          { x: WALL_PAD + 34, y: 330 },
+          { x: W / 2, y: 330 },
+          { x: W - WALL_PAD - 34, y: 330 },
+          { x: WALL_PAD + 34, y: 195 },
+          { x: W - WALL_PAD - 34, y: 195 }
+        ];
+
+        for (const w1 of waypoints) {
+          if (!isPathClear(ballStart, w1, blockers, 18)) continue;
+          if (isPathClear(w1, holePos, blockers, 18)) return true;
+          for (const w2 of waypoints) {
+            if (w1 === w2) continue;
+            if (isPathClear(w1, w2, blockers, 18) && isPathClear(w2, holePos, blockers, 18)) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function generateDifficultHole(holeNumber, explicitSeed = null) {
         const seed = explicitSeed !== null ? explicitSeed : createFreshRandomSeed();
         if (holeNumber === 1 && explicitSeed === 1) {
           return JSON.parse(JSON.stringify(FIRST_HOLE));
         }
 
-        const rng = mulberry32(hashSeed(`${holeNumber}:${seed}`));
-        const intensity = Math.min(1, (holeNumber - 1) / 35);
+        const baseSeed = hashSeed(`${holeNumber}:${seed}`);
 
-        const adj = ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)];
-        const noun = NOUNS[Math.floor(rng() * NOUNS.length)];
-        const name = `${adj} ${noun}`;
+        for (let attempt = 0; attempt < 18; attempt++) {
+          const rng = mulberry32((baseSeed + attempt * 9973) >>> 0);
+          const tierBoost = Math.min(1, (holeNumber - 1) / 20);
 
-        const ballStart = {
-          x: Math.round(52 + rng() * (W - 104)),
-          y: Math.round(530 + rng() * 72)
-        };
-        const holePos = {
-          x: Math.round(52 + rng() * (W - 104)),
-          y: Math.round(70 + rng() * 82)
-        };
+          const adj = ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)].trim();
+          const noun = NOUNS[Math.floor(rng() * NOUNS.length)].trim();
+          const name = `${adj} ${noun}`;
 
-        const safeBall = { x: ballStart.x - 36, y: ballStart.y - 36, w: 72, h: 72 };
-        const safeHole = { x: holePos.x - 40, y: holePos.y - 40, w: 80, h: 80 };
-        const placed = [safeBall, safeHole];
-
-        const walls = [];
-        const sandTraps = [];
-        const waterHazards = [];
-        const boosts = [];
-        const movers = [];
-
-        const maxWalls = rng() < 0.25 + intensity * 0.55 ? 3 : 2;
-        const wallCount = 1 + Math.floor(rng() * maxWalls);
-        for (let i = 0; i < wallCount; i++) {
-          const bandY = 185 + i * (310 / Math.max(1, wallCount)) + (rng() - 0.5) * 24;
-          const fromLeft = i % 2 === 0 ? rng() > 0.3 : rng() > 0.7;
-          const wallW = Math.round(95 + rng() * 115);
-          const wx = fromLeft ? WALL_PAD : W - WALL_PAD - wallW;
-          const rect = { x: wx, y: Math.round(bandY), w: wallW, h: 18 };
-          if (!placed.some(p => rectsOverlap(rect, p, 16))) {
-            walls.push(rect);
-            placed.push(rect);
-          }
-        }
-
-        const sandCount = Math.floor(rng() * 3);
-        for (let i = 0; i < sandCount; i++) {
-          const sw = Math.round(60 + rng() * 52);
-          const sh = Math.round(52 + rng() * 48);
-          const sx = Math.round(WALL_PAD + 10 + rng() * (W - WALL_PAD * 2 - sw - 20));
-          const sy = Math.round(170 + rng() * 315);
-          const rect = { x: sx, y: sy, w: sw, h: sh };
-          if (!placed.some(p => rectsOverlap(rect, p, 12))) {
-            sandTraps.push(rect);
-            placed.push(rect);
-          }
-        }
-
-        if (rng() < 0.25 + intensity * 0.45) {
-          const ww = Math.round(64 + rng() * 48);
-          const wh = Math.round(48 + rng() * 38);
-          const wx = Math.round(WALL_PAD + 14 + rng() * (W - WALL_PAD * 2 - ww - 28));
-          const wy = Math.round(180 + rng() * 285);
-          const rect = { x: wx, y: wy, w: ww, h: wh };
-          if (!placed.some(p => rectsOverlap(rect, p, 16))) {
-            waterHazards.push(rect);
-            placed.push(rect);
-          }
-        }
-
-        if (rng() < 0.3 + intensity * 0.3) {
-          const horizontal = rng() > 0.65;
-          const bw = horizontal ? 72 : 42;
-          const bh = horizontal ? 42 : 70;
-          const bx = Math.round(WALL_PAD + 18 + rng() * (W - WALL_PAD * 2 - bw - 36));
-          const by = Math.round(200 + rng() * 260);
-          let vx = 0;
-          let vy = -500;
-          if (horizontal) {
-            vx = bx < W / 2 ? 480 : -480;
-            vy = -120;
-          }
-          const rect = { x: bx, y: by, w: bw, h: bh, vx, vy };
-          if (!placed.some(p => rectsOverlap(rect, p, 14))) {
-            boosts.push(rect);
-            placed.push(rect);
-          }
-        }
-
-        if (rng() < 0.2 + intensity * 0.45) {
-          const my = Math.round(235 + rng() * 195);
-          const mw = Math.round(80 + rng() * 38);
-          const minX = WALL_PAD + 14;
-          const maxX = W - WALL_PAD - mw - 14;
-          const startX = Math.round(minX + rng() * Math.max(10, maxX - minX));
-          const rect = {
-            x: startX,
-            y: my,
-            w: mw,
-            h: 16,
-            minX,
-            maxX,
-            speed: 75 + intensity * 85 + rng() * 45,
-            dir: rng() > 0.5 ? 1 : -1
+          // Keep tee and cup separated diagonally or across bands so one-shot putts are rare
+          const startSide = rng() > 0.5 ? 0 : 1;
+          const ballStart = {
+            x: Math.round(startSide === 0 ? 48 + rng() * 115 : W - 163 + rng() * 115),
+            y: Math.round(535 + rng() * 68)
           };
-          if (!placed.some(p => rectsOverlap({ x: WALL_PAD, y: my - 12, w: W - WALL_PAD * 2, h: 40 }, p, 6))) {
-            movers.push(rect);
+          const holePos = {
+            x: Math.round(startSide === 0 ? W - 163 + rng() * 115 : 48 + rng() * 115),
+            y: Math.round(68 + rng() * 76)
+          };
+
+          const safeBall = { x: ballStart.x - 34, y: ballStart.y - 34, w: 68, h: 68 };
+          const safeHole = { x: holePos.x - 36, y: holePos.y - 36, w: 72, h: 72 };
+          const placed = [safeBall, safeHole];
+
+          const walls = [];
+          const sandTraps = [];
+          const waterHazards = [];
+          const boosts = [];
+          const movers = [];
+
+          // 3 staggered baffle walls forming tight doglegs & bank lanes
+          const wallCount = 3;
+          for (let i = 0; i < wallCount; i++) {
+            const bandY = 185 + i * 102 + (rng() - 0.5) * 16;
+            const fromLeft = i % 2 === 0 ? rng() > 0.25 : rng() > 0.75;
+            const wallW = Math.round(135 + rng() * 105);
+            const wx = fromLeft ? WALL_PAD : W - WALL_PAD - wallW;
+            const rect = { x: wx, y: Math.round(bandY), w: wallW, h: 18 };
+            if (!placed.some(p => rectsOverlap(rect, p, 14))) {
+              walls.push(rect);
+              placed.push(rect);
+            }
+          }
+
+          // Water hazards placed along tempting direct shortcuts
+          const waterCount = rng() < 0.78 + tierBoost * 0.2 ? 2 : 1;
+          for (let i = 0; i < waterCount; i++) {
+            const ww = Math.round(72 + rng() * 48);
+            const wh = Math.round(52 + rng() * 34);
+            const wx = Math.round(WALL_PAD + 14 + rng() * (W - WALL_PAD * 2 - ww - 28));
+            const wy = Math.round(168 + i * 145 + rng() * 55);
+            const rect = { x: wx, y: wy, w: ww, h: wh };
+            if (!placed.some(p => rectsOverlap(rect, p, 14))) {
+              waterHazards.push(rect);
+              placed.push(rect);
+            }
+          }
+
+          // Sand traps to punish sloppy power or angle control
+          const sandCount = 2 + (rng() < 0.5 ? 1 : 0);
+          for (let i = 0; i < sandCount; i++) {
+            const sw = Math.round(68 + rng() * 52);
+            const sh = Math.round(56 + rng() * 44);
+            const sx = Math.round(WALL_PAD + 10 + rng() * (W - WALL_PAD * 2 - sw - 20));
+            const sy = Math.round(155 + rng() * 335);
+            const rect = { x: sx, y: sy, w: sw, h: sh };
+            if (!placed.some(p => rectsOverlap(rect, p, 10))) {
+              sandTraps.push(rect);
+              placed.push(rect);
+            }
+          }
+
+          // Moving obstacle bars (1-2 dynamic blockers)
+          const moverCount = rng() < 0.65 + tierBoost * 0.3 ? 2 : 1;
+          for (let i = 0; i < moverCount; i++) {
+            const my = Math.round(220 + i * 135 + (rng() - 0.5) * 20);
+            const mw = Math.round(92 + rng() * 36);
+            const minX = WALL_PAD + 12;
+            const maxX = W - WALL_PAD - mw - 12;
+            const startX = Math.round(minX + rng() * Math.max(10, maxX - minX));
+            const rect = {
+              x: startX,
+              y: my,
+              w: mw,
+              h: 16,
+              minX,
+              maxX,
+              speed: 105 + tierBoost * 75 + rng() * 50,
+              dir: rng() > 0.5 ? 1 : -1
+            };
+            if (!placed.some(p => rectsOverlap({ x: WALL_PAD, y: my - 12, w: W - WALL_PAD * 2, h: 40 }, p, 6))) {
+              movers.push(rect);
+            }
+          }
+
+          // Occasional tricky boost strip that can launch you past or into hazards if mistimed
+          if (rng() < 0.55) {
+            const horizontal = rng() > 0.5;
+            const bw = horizontal ? 76 : 42;
+            const bh = horizontal ? 42 : 72;
+            const bx = Math.round(WALL_PAD + 18 + rng() * (W - WALL_PAD * 2 - bw - 36));
+            const by = Math.round(195 + rng() * 265);
+            const vx = horizontal ? (bx < W / 2 ? 540 : -540) : (rng() - 0.5) * 160;
+            const vy = horizontal ? -140 : -540;
+            const rect = { x: bx, y: by, w: bw, h: bh, vx, vy };
+            if (!placed.some(p => rectsOverlap(rect, p, 12))) {
+              boosts.push(rect);
+              placed.push(rect);
+            }
+          }
+
+          const directClear = isPathClear(ballStart, holePos, [...walls, ...waterHazards], 24);
+          if (directClear && walls.length === 0) continue;
+
+          if (hasSolvableCorridor(ballStart, holePos, walls, waterHazards)) {
+            return {
+              seed,
+              name,
+              par: 3,
+              ballStart,
+              holePos,
+              walls,
+              sandTraps,
+              waterHazards,
+              boosts,
+              movers
+            };
           }
         }
 
-        const directClear = isPathClear(ballStart, holePos, [...walls, ...waterHazards], 22);
-        let par = directClear && walls.length === 0 ? 2 : 3;
-        if (walls.length >= 3 && waterHazards.length > 0) {
-          par = 3;
-        }
-
+        // Fallback guaranteed tough dogleg hole
+        const rng = mulberry32(baseSeed);
         return {
           seed,
-          name,
-          par,
-          ballStart,
-          holePos,
-          walls,
-          sandTraps,
-          waterHazards,
-          boosts,
-          movers
+          name: `${ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)].trim()} ${NOUNS[Math.floor(rng() * NOUNS.length)].trim()}`,
+          par: 3,
+          ballStart: { x: 72, y: 565 },
+          holePos: { x: 318, y: 105 },
+          walls: [
+            { x: 18, y: 410, w: 240, h: 18 },
+            { x: 132, y: 245, w: 240, h: 18 }
+          ],
+          sandTraps: [
+            { x: 255, y: 455, w: 95, h: 80 },
+            { x: 42, y: 145, w: 100, h: 75 }
+          ],
+          waterHazards: [
+            { x: 155, y: 315, w: 90, h: 60 }
+          ],
+          boosts: [],
+          movers: [
+            { x: 110, y: 165, w: 110, h: 16, minX: 34, maxX: 246, speed: 135, dir: 1 }
+          ]
         };
       }
 
@@ -846,19 +813,14 @@
       let holeData = JSON.parse(JSON.stringify(FIRST_HOLE));
       let puttsUsed = 0;
       let phase = 'START'; // 'START' | 'AIMING' | 'ROLLING' | 'SUNK' | 'BUST'
-      let editorMode = false;
-      let editorTool = 'move';
-      let editorDragStart = null;
-      let editorDragCurr = null;
-      let draggingTarget = null; // 'ball' | 'hole'
 
       const ball = {
         x: 195,
-        y: 555,
+        y: 565,
         vx: 0,
         vy: 0,
         lastSafeX: 195,
-        lastSafeY: 555,
+        lastSafeY: 565,
         trail: []
       };
 
@@ -879,7 +841,6 @@
       const hudPutts = document.getElementById('hud-putts');
       const holeBanner = document.getElementById('hole-banner');
       const toastEl = document.getElementById('toast');
-      const footerHint = document.getElementById('footer-hint');
 
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -893,7 +854,6 @@
         document.getElementById('screen-hole-done').classList.add('hidden');
         document.getElementById('screen-bust').classList.add('hidden');
         document.getElementById('screen-seed').classList.add('hidden');
-        document.getElementById('screen-json').classList.add('hidden');
       }
 
       function loadHoleData(num, nextData) {
@@ -915,11 +875,10 @@
         hudPar.textContent = `Par ${holeData.par}`;
         hudPutts.textContent = `0 / ${MAX_PUTTS}`;
         holeBanner.textContent = `Hole #${holeNumber} — ${holeData.name}`;
-        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
       }
 
       function startRandomHole(nextNum = holeNumber, customSeed = null) {
-        const generated = generateUnlimitedHole(nextNum, customSeed);
+        const generated = generateDifficultHole(nextNum, customSeed);
         loadHoleData(nextNum, generated);
       }
 
@@ -946,26 +905,8 @@
       // Pointer Events
       canvas.addEventListener('pointerdown', (e) => {
         ensureAudio();
-        const pt = clientToLogical(e.clientX, e.clientY);
-
-        if (editorMode) {
-          if (editorTool === 'move') {
-            if (Math.hypot(pt.x - holeData.ballStart.x, pt.y - holeData.ballStart.y) < 26) {
-              draggingTarget = 'ball';
-            } else if (Math.hypot(pt.x - holeData.holePos.x, pt.y - holeData.holePos.y) < 26) {
-              draggingTarget = 'hole';
-            }
-          } else if (editorTool === 'delete') {
-            deleteObjectAt(pt.x, pt.y);
-          } else {
-            editorDragStart = pt;
-            editorDragCurr = pt;
-          }
-          canvas.setPointerCapture(e.pointerId);
-          return;
-        }
-
         if (phase !== 'AIMING' || puttsUsed >= MAX_PUTTS) return;
+        const pt = clientToLogical(e.clientX, e.clientY);
         drag.active = true;
         drag.startX = pt.x;
         drag.startY = pt.y;
@@ -975,46 +916,13 @@
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        const pt = clientToLogical(e.clientX, e.clientY);
-
-        if (editorMode) {
-          if (draggingTarget === 'ball') {
-            holeData.ballStart.x = Math.max(30, Math.min(W - 30, Math.round(pt.x)));
-            holeData.ballStart.y = Math.max(30, Math.min(H - 30, Math.round(pt.y)));
-            ball.x = holeData.ballStart.x;
-            ball.y = holeData.ballStart.y;
-          } else if (draggingTarget === 'hole') {
-            holeData.holePos.x = Math.max(30, Math.min(W - 30, Math.round(pt.x)));
-            holeData.holePos.y = Math.max(30, Math.min(H - 30, Math.round(pt.y)));
-          } else if (editorDragStart) {
-            editorDragCurr = pt;
-          }
-          return;
-        }
-
         if (!drag.active) return;
+        const pt = clientToLogical(e.clientX, e.clientY);
         drag.currX = pt.x;
         drag.currY = pt.y;
       });
 
       canvas.addEventListener('pointerup', () => {
-        if (editorMode) {
-          if (editorDragStart && editorDragCurr) {
-            const x = Math.round(Math.min(editorDragStart.x, editorDragCurr.x));
-            const y = Math.round(Math.min(editorDragStart.y, editorDragCurr.y));
-            const w = Math.max(18, Math.round(Math.abs(editorDragCurr.x - editorDragStart.x)));
-            const h = Math.max(18, Math.round(Math.abs(editorDragCurr.y - editorDragStart.y)));
-            if (editorTool === 'wall') holeData.walls.push({ x, y, w, h });
-            if (editorTool === 'sand') holeData.sandTraps.push({ x, y, w, h });
-            if (editorTool === 'water') holeData.waterHazards.push({ x, y, w, h });
-            if (editorTool === 'boost') holeData.boosts.push({ x, y, w, h, vx: 0, vy: -500 });
-          }
-          draggingTarget = null;
-          editorDragStart = null;
-          editorDragCurr = null;
-          return;
-        }
-
         if (!drag.active) return;
         drag.active = false;
 
@@ -1026,7 +934,7 @@
         const maxPull = 140;
         const clamped = Math.min(dist, maxPull);
         const powerRatio = clamped / maxPull;
-        const maxSpeed = 880;
+        const maxSpeed = 900;
         const speed = powerRatio * maxSpeed;
 
         ball.lastSafeX = ball.x;
@@ -1040,15 +948,6 @@
         phase = 'ROLLING';
         sfx.putt(powerRatio);
       });
-
-      function deleteObjectAt(x, y) {
-        const hit = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-        holeData.walls = holeData.walls.filter(r => !hit(r));
-        holeData.sandTraps = holeData.sandTraps.filter(r => !hit(r));
-        holeData.waterHazards = holeData.waterHazards.filter(r => !hit(r));
-        holeData.boosts = holeData.boosts.filter(r => !hit(r));
-        holeData.movers = holeData.movers.filter(r => !hit(r));
-      }
 
       // Collision Helper: Circle vs AABB
       function resolveCircleAABB(b, rect, restitution = 0.8) {
@@ -1164,12 +1063,12 @@
           for (const b of holeData.boosts) {
             if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
               ball.vx += (b.vx || 0) * subDt * 6;
-              ball.vy += (b.vy || -500) * subDt * 6;
+              ball.vy += (b.vy || -520) * subDt * 6;
               if (Math.random() < 0.08) sfx.boost();
             }
           }
 
-          // Water Hazards (resets ball to previous lie; busts if 3 putts already used)
+          // Water Hazards
           for (const wh of holeData.waterHazards) {
             if (ball.x > wh.x && ball.x < wh.x + wh.w && ball.y > wh.y && ball.y < wh.y + wh.h) {
               sfx.water();
@@ -1198,7 +1097,7 @@
             }
           }
 
-          const dragFactor = inSand ? Math.pow(0.015, subDt) : Math.pow(0.32, subDt);
+          const dragFactor = inSand ? Math.pow(0.012, subDt) : Math.pow(0.33, subDt);
           ball.vx *= dragFactor;
           ball.vy *= dragFactor;
 
@@ -1207,7 +1106,7 @@
           const speed = Math.hypot(ball.vx, ball.vy);
 
           if (distToHole < HOLE_R - 2) {
-            if (speed < 440) {
+            if (speed < 420) {
               ball.x = holeData.holePos.x;
               ball.y = holeData.holePos.y;
               ball.vx = 0;
@@ -1451,19 +1350,6 @@
           ctx.stroke();
         }
 
-        // Editor Drag Preview
-        if (editorMode && editorDragStart && editorDragCurr) {
-          const x = Math.min(editorDragStart.x, editorDragCurr.x);
-          const y = Math.min(editorDragStart.y, editorDragCurr.y);
-          const w = Math.abs(editorDragCurr.x - editorDragStart.x);
-          const h = Math.abs(editorDragCurr.y - editorDragStart.y);
-          ctx.strokeStyle = '#FF3B30';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 4]);
-          ctx.strokeRect(x, y, w, h);
-          ctx.setLineDash([]);
-        }
-
         // Confetti Particles
         for (const p of particles) {
           ctx.fillStyle = p.color;
@@ -1578,84 +1464,6 @@
       document.getElementById('btn-sound').onclick = (e) => {
         soundEnabled = !soundEnabled;
         e.target.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
-      };
-
-      // Editor Toggle & Tools
-      const editToggleBtn = document.getElementById('btn-edit-toggle');
-      const editorBar = document.getElementById('editor-bar');
-
-      editToggleBtn.onclick = () => {
-        editorMode = !editorMode;
-        editToggleBtn.classList.toggle('active', editorMode);
-        editorBar.classList.toggle('active', editorMode);
-        if (editorMode) {
-          hideModals();
-          phase = 'AIMING';
-          ball.vx = 0;
-          ball.vy = 0;
-          ball.x = holeData.ballStart.x;
-          ball.y = holeData.ballStart.y;
-          footerHint.textContent = 'EDITOR: Drag to draw or move Tee/Cup';
-        } else {
-          footerHint.textContent = '3 putts max • Drag anywhere to aim';
-        }
-      };
-
-      document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('selected'));
-          btn.classList.add('selected');
-          editorTool = btn.dataset.tool;
-        };
-      });
-
-      document.getElementById('btn-par-minus').onclick = () => {
-        holeData.par = Math.max(1, holeData.par - 1);
-        hudPar.textContent = `Par ${holeData.par}`;
-        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
-      };
-
-      document.getElementById('btn-par-plus').onclick = () => {
-        holeData.par = Math.min(9, holeData.par + 1);
-        hudPar.textContent = `Par ${holeData.par}`;
-        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
-      };
-
-      document.getElementById('btn-clear-objs').onclick = () => {
-        holeData.walls = [];
-        holeData.sandTraps = [];
-        holeData.waterHazards = [];
-        holeData.boosts = [];
-        holeData.movers = [];
-      };
-
-      document.getElementById('btn-open-json').onclick = () => {
-        document.getElementById('json-textarea').value = JSON.stringify(holeData, null, 2);
-        document.getElementById('screen-json').classList.remove('hidden');
-      };
-
-      document.getElementById('btn-copy-json').onclick = () => {
-        const ta = document.getElementById('json-textarea');
-        ta.select();
-        navigator.clipboard?.writeText(ta.value);
-        showToast('COPIED JSON!');
-      };
-
-      document.getElementById('btn-apply-json').onclick = () => {
-        try {
-          const parsed = JSON.parse(document.getElementById('json-textarea').value);
-          if (parsed && parsed.ballStart && parsed.holePos) {
-            loadHoleData(holeNumber, parsed);
-            document.getElementById('screen-json').classList.add('hidden');
-            showToast('CUSTOM HOLE LOADED!');
-          }
-        } catch (err) {
-          showToast('INVALID JSON');
-        }
-      };
-
-      document.getElementById('btn-close-json').onclick = () => {
-        document.getElementById('screen-json').classList.add('hidden');
       };
 
       loadHoleData(1, FIRST_HOLE);
