@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="3putter" />
-  <title>3putter — Unlimited 3-Putt Pocket Mini Golf</title>
+  <title>3putter — Endless 3-Putt Streak Mini Golf</title>
   <style>
     :root {
       --bg: #FAF8F5;
@@ -112,14 +112,6 @@
       white-space: nowrap;
     }
 
-    .pill.clickable {
-      cursor: pointer;
-      background: #F0ECE3;
-    }
-    .pill.clickable:active {
-      transform: scale(0.95);
-    }
-
     .pill.accent {
       background: var(--accent);
       color: #FFF;
@@ -142,7 +134,7 @@
       cursor: crosshair;
     }
 
-    /* Hole Title Banner */
+    /* Hole Name Banner */
     #hole-banner {
       position: absolute;
       top: 10px;
@@ -335,23 +327,6 @@
       text-transform: uppercase;
       color: #555;
     }
-
-    .seed-row {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .seed-input {
-      flex: 1;
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      background: var(--card);
-      color: var(--ink);
-    }
   </style>
 </head>
 <body>
@@ -359,14 +334,14 @@
     <header>
       <div class="brand"><span class="brand-dot"></span> 3PUTTER</div>
       <div class="hud-pills">
-        <div class="pill clickable" id="hud-hole" title="Randomize or Jump to Seed">Hole #1 ∞</div>
-        <div class="pill" id="hud-par">Par 3</div>
+        <div class="pill" id="hud-streak" title="Current streak before 3-putting">Run: 0</div>
+        <div class="pill" id="hud-best" title="Best streak saved in your browser">Best: 0</div>
         <div class="pill accent" id="hud-putts" title="Putts used of 3 allowed">0 / 3</div>
       </div>
     </header>
 
     <div id="canvas-wrap">
-      <div id="hole-banner">Hole #1 — The Warmup</div>
+      <div id="hole-banner">Razor Dogleg</div>
       <div id="toast">NICE PUTT!</div>
       <canvas id="game"></canvas>
 
@@ -374,72 +349,64 @@
       <div class="overlay" id="screen-start">
         <div class="card">
           <h1>3PUTTER</h1>
-          <p>Unlimited Randomized Mini Golf.<br/>3 putts max per hole — sink it before putt #3 runs out.</p>
-          <button class="btn-primary" id="btn-play">TEE OFF (HOLE #1)</button>
-          <button class="btn-secondary" id="btn-start-random">NEW RANDOM HOLE</button>
+          <p>A fresh randomized hole every time.<br/>Sink it within 3 putts to keep your streak alive.</p>
+          <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); margin-top: 4px;">
+            <div class="stat-box">
+              <div class="val" id="start-best">0</div>
+              <div class="lbl">Best Run</div>
+            </div>
+            <div class="stat-box">
+              <div class="val" id="start-total">0</div>
+              <div class="lbl">Total Sunk</div>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-play">TEE OFF</button>
         </div>
       </div>
 
       <!-- Hole Complete Modal -->
       <div class="overlay hidden" id="screen-hole-done">
         <div class="card">
-          <h2 id="done-title">PAR!</h2>
-          <p id="done-sub">Hole #1 Cleared</p>
+          <h2 id="done-title">CLEAN!</h2>
+          <p id="done-sub">Streak continues — keep rolling!</p>
           <div class="stat-grid">
             <div class="stat-box">
               <div class="val" id="done-putts">2 / 3</div>
               <div class="lbl">Putts</div>
             </div>
             <div class="stat-box">
-              <div class="val" id="done-par">3</div>
-              <div class="lbl">Par</div>
+              <div class="val" id="done-streak">1</div>
+              <div class="lbl">Run</div>
             </div>
             <div class="stat-box">
-              <div class="val" id="done-stars">★★★</div>
-              <div class="lbl">Rating</div>
+              <div class="val" id="done-best">1</div>
+              <div class="lbl">Best</div>
             </div>
           </div>
           <button class="btn-primary" id="btn-next-hole">NEXT RANDOM HOLE →</button>
-          <button class="btn-secondary" id="btn-replay-hole">REPLAY THIS HOLE</button>
         </div>
       </div>
 
-      <!-- Out of Putts / Bust Modal -->
+      <!-- Out of Putts / Run Over Modal -->
       <div class="overlay hidden" id="screen-bust">
         <div class="card">
-          <h2>3 PUTTS USED!</h2>
-          <p id="bust-sub">You ran out of putts on Hole #1.</p>
+          <h2>3-PUTTED!</h2>
+          <p id="bust-sub">You ran out of putts. Your run ended at 0 holes.</p>
           <div class="stat-grid">
             <div class="stat-box">
-              <div class="val" id="bust-putts">3 / 3</div>
-              <div class="lbl">Putts</div>
+              <div class="val" id="bust-run">0</div>
+              <div class="lbl">Holes Made</div>
             </div>
             <div class="stat-box">
-              <div class="val" id="bust-par">3</div>
-              <div class="lbl">Par</div>
+              <div class="val" id="bust-best">0</div>
+              <div class="lbl">Best Run</div>
             </div>
             <div class="stat-box">
-              <div class="val" id="bust-streak">0</div>
-              <div class="lbl">Streak</div>
+              <div class="val" id="bust-total">0</div>
+              <div class="lbl">Total Sunk</div>
             </div>
           </div>
-          <button class="btn-primary" id="btn-retry-bust">TRY HOLE AGAIN</button>
-          <button class="btn-secondary" id="btn-skip-random">NEW RANDOM HOLE</button>
-        </div>
-      </div>
-
-      <!-- Seed & Endless Controls Modal -->
-      <div class="overlay hidden" id="screen-seed">
-        <div class="card">
-          <h2>ENDLESS GENERATOR</h2>
-          <p id="seed-stats-text">Cleared: 0 holes • Streak: 0 (Best: 0)</p>
-          <button class="btn-primary" id="btn-roll-random">GENERATE NEW RANDOM HOLE</button>
-          <div class="seed-row">
-            <input type="text" class="seed-input" id="seed-input" placeholder="Enter seed or hole #" />
-            <button class="btn-sm" id="btn-load-seed">GO</button>
-          </div>
-          <button class="btn-secondary" id="btn-copy-seed">COPY CURRENT SEED</button>
-          <button class="btn-secondary" id="btn-close-seed">BACK TO GREEN</button>
+          <button class="btn-primary" id="btn-new-run">START NEW RUN</button>
         </div>
       </div>
     </div>
@@ -447,9 +414,8 @@
     <footer>
       <span class="footer-hint" id="footer-hint">3 putts max • Drag anywhere to aim</span>
       <div style="display:flex; gap:5px;">
-        <button class="btn-sm" id="btn-random-hole" title="Generate a fresh randomized hole">Random</button>
         <button class="btn-sm" id="btn-sound">SFX: ON</button>
-        <button class="btn-sm" id="btn-reset">Reset</button>
+        <button class="btn-sm" id="btn-reset">Retry Lie</button>
       </div>
     </footer>
   </div>
@@ -512,63 +478,9 @@
         }
       };
 
-      // Deterministic Seeded PRNG (mulberry32)
-      function mulberry32(seed) {
-        let a = seed >>> 0;
-        return function () {
-          a |= 0;
-          a = (a + 0x6D2B79F5) | 0;
-          let t = Math.imul(a ^ (a >>> 15), 1 | a);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      }
-
-      function hashSeed(input) {
-        const str = String(input);
-        let h = 2166136261 >>> 0;
-        for (let i = 0; i < str.length; i++) {
-          h ^= str.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        return (h >>> 0) || 1337;
-      }
-
-      function createFreshRandomSeed() {
-        const arr = new Uint32Array(1);
-        if (window.crypto && window.crypto.getRandomValues) {
-          window.crypto.getRandomValues(arr);
-          return arr[0] || Math.floor(Math.random() * 1e9) + 1;
-        }
-        return Math.floor(Math.random() * 1e9) + 1;
-      }
-
-      const FIRST_HOLE = {
-        seed: 1,
-        name: "The Warmup",
-        par: 3,
-        ballStart: { x: 195, y: 565 },
-        holePos: { x: 195, y: 110 },
-        walls: [
-          { x: 18, y: 390, w: 155, h: 18 },
-          { x: 217, y: 245, w: 155, h: 18 }
-        ],
-        sandTraps: [
-          { x: 145, y: 445, w: 100, h: 75 },
-          { x: 135, y: 145, w: 120, h: 72 }
-        ],
-        waterHazards: [
-          { x: 52, y: 295, w: 92, h: 64 }
-        ],
-        boosts: [],
-        movers: [
-          { x: 110, y: 320, w: 105, h: 16, minX: 34, maxX: 250, speed: 120, dir: 1, axis: 'x' }
-        ]
-      };
-
       const ADJECTIVES = [
         "Razor", "Crooked", "Sunken", "Treacherous", "Brutal", "Twisted", "Narrow",
-        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer", " Gauntlet"
+        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer", "Gauntlet"
       ];
       const NOUNS = [
         "Dogleg", "Ridge", "Basin", "Crossing", "Chute", "Bend", "Lagoon", "Links",
@@ -606,7 +518,6 @@
         return true;
       }
 
-      // Check that there is at least one clean multi-segment / bank corridor from tee to cup
       function hasSolvableCorridor(ballStart, holePos, walls, waterHazards) {
         const blockers = [...walls, ...waterHazards];
         const waypoints = [
@@ -632,31 +543,21 @@
         return false;
       }
 
-      function generateDifficultHole(holeNumber, explicitSeed = null) {
-        const seed = explicitSeed !== null ? explicitSeed : createFreshRandomSeed();
-        if (holeNumber === 1 && explicitSeed === 1) {
-          return JSON.parse(JSON.stringify(FIRST_HOLE));
-        }
-
-        const baseSeed = hashSeed(`${holeNumber}:${seed}`);
-
-        for (let attempt = 0; attempt < 18; attempt++) {
-          const rng = mulberry32((baseSeed + attempt * 9973) >>> 0);
-          const tierBoost = Math.min(1, (holeNumber - 1) / 20);
-
-          const adj = ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)].trim();
-          const noun = NOUNS[Math.floor(rng() * NOUNS.length)].trim();
+      // Fresh randomized hole configuration every single time
+      function generateRandomHole() {
+        for (let attempt = 0; attempt < 24; attempt++) {
+          const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+          const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
           const name = `${adj} ${noun}`;
 
-          // Keep tee and cup separated diagonally or across bands so one-shot putts are rare
-          const startSide = rng() > 0.5 ? 0 : 1;
+          const startSide = Math.random() > 0.5 ? 0 : 1;
           const ballStart = {
-            x: Math.round(startSide === 0 ? 48 + rng() * 115 : W - 163 + rng() * 115),
-            y: Math.round(535 + rng() * 68)
+            x: Math.round(startSide === 0 ? 48 + Math.random() * 115 : W - 163 + Math.random() * 115),
+            y: Math.round(535 + Math.random() * 68)
           };
           const holePos = {
-            x: Math.round(startSide === 0 ? W - 163 + rng() * 115 : 48 + rng() * 115),
-            y: Math.round(68 + rng() * 76)
+            x: Math.round(startSide === 0 ? W - 163 + Math.random() * 115 : 48 + Math.random() * 115),
+            y: Math.round(68 + Math.random() * 76)
           };
 
           const safeBall = { x: ballStart.x - 34, y: ballStart.y - 34, w: 68, h: 68 };
@@ -672,9 +573,9 @@
           // 3 staggered baffle walls forming tight doglegs & bank lanes
           const wallCount = 3;
           for (let i = 0; i < wallCount; i++) {
-            const bandY = 185 + i * 102 + (rng() - 0.5) * 16;
-            const fromLeft = i % 2 === 0 ? rng() > 0.25 : rng() > 0.75;
-            const wallW = Math.round(135 + rng() * 105);
+            const bandY = 185 + i * 102 + (Math.random() - 0.5) * 16;
+            const fromLeft = i % 2 === 0 ? Math.random() > 0.25 : Math.random() > 0.75;
+            const wallW = Math.round(135 + Math.random() * 105);
             const wx = fromLeft ? WALL_PAD : W - WALL_PAD - wallW;
             const rect = { x: wx, y: Math.round(bandY), w: wallW, h: 18 };
             if (!placed.some(p => rectsOverlap(rect, p, 14))) {
@@ -683,13 +584,13 @@
             }
           }
 
-          // Water hazards placed along tempting direct shortcuts
-          const waterCount = rng() < 0.78 + tierBoost * 0.2 ? 2 : 1;
+          // 1-2 water hazards
+          const waterCount = Math.random() < 0.85 ? 2 : 1;
           for (let i = 0; i < waterCount; i++) {
-            const ww = Math.round(72 + rng() * 48);
-            const wh = Math.round(52 + rng() * 34);
-            const wx = Math.round(WALL_PAD + 14 + rng() * (W - WALL_PAD * 2 - ww - 28));
-            const wy = Math.round(168 + i * 145 + rng() * 55);
+            const ww = Math.round(72 + Math.random() * 48);
+            const wh = Math.round(52 + Math.random() * 34);
+            const wx = Math.round(WALL_PAD + 14 + Math.random() * (W - WALL_PAD * 2 - ww - 28));
+            const wy = Math.round(168 + i * 145 + Math.random() * 55);
             const rect = { x: wx, y: wy, w: ww, h: wh };
             if (!placed.some(p => rectsOverlap(rect, p, 14))) {
               waterHazards.push(rect);
@@ -697,13 +598,13 @@
             }
           }
 
-          // Sand traps to punish sloppy power or angle control
-          const sandCount = 2 + (rng() < 0.5 ? 1 : 0);
+          // 2-3 sand bunkers
+          const sandCount = 2 + (Math.random() < 0.5 ? 1 : 0);
           for (let i = 0; i < sandCount; i++) {
-            const sw = Math.round(68 + rng() * 52);
-            const sh = Math.round(56 + rng() * 44);
-            const sx = Math.round(WALL_PAD + 10 + rng() * (W - WALL_PAD * 2 - sw - 20));
-            const sy = Math.round(155 + rng() * 335);
+            const sw = Math.round(68 + Math.random() * 52);
+            const sh = Math.round(56 + Math.random() * 44);
+            const sx = Math.round(WALL_PAD + 10 + Math.random() * (W - WALL_PAD * 2 - sw - 20));
+            const sy = Math.round(155 + Math.random() * 335);
             const rect = { x: sx, y: sy, w: sw, h: sh };
             if (!placed.some(p => rectsOverlap(rect, p, 10))) {
               sandTraps.push(rect);
@@ -711,14 +612,14 @@
             }
           }
 
-          // Moving obstacle bars (1-2 dynamic blockers)
-          const moverCount = rng() < 0.65 + tierBoost * 0.3 ? 2 : 1;
+          // 1-2 moving obstacle bars
+          const moverCount = Math.random() < 0.75 ? 2 : 1;
           for (let i = 0; i < moverCount; i++) {
-            const my = Math.round(220 + i * 135 + (rng() - 0.5) * 20);
-            const mw = Math.round(92 + rng() * 36);
+            const my = Math.round(220 + i * 135 + (Math.random() - 0.5) * 20);
+            const mw = Math.round(92 + Math.random() * 36);
             const minX = WALL_PAD + 12;
             const maxX = W - WALL_PAD - mw - 12;
-            const startX = Math.round(minX + rng() * Math.max(10, maxX - minX));
+            const startX = Math.round(minX + Math.random() * Math.max(10, maxX - minX));
             const rect = {
               x: startX,
               y: my,
@@ -726,22 +627,22 @@
               h: 16,
               minX,
               maxX,
-              speed: 105 + tierBoost * 75 + rng() * 50,
-              dir: rng() > 0.5 ? 1 : -1
+              speed: 120 + Math.random() * 85,
+              dir: Math.random() > 0.5 ? 1 : -1
             };
             if (!placed.some(p => rectsOverlap({ x: WALL_PAD, y: my - 12, w: W - WALL_PAD * 2, h: 40 }, p, 6))) {
               movers.push(rect);
             }
           }
 
-          // Occasional tricky boost strip that can launch you past or into hazards if mistimed
-          if (rng() < 0.55) {
-            const horizontal = rng() > 0.5;
+          // Occasional boost strip
+          if (Math.random() < 0.55) {
+            const horizontal = Math.random() > 0.5;
             const bw = horizontal ? 76 : 42;
             const bh = horizontal ? 42 : 72;
-            const bx = Math.round(WALL_PAD + 18 + rng() * (W - WALL_PAD * 2 - bw - 36));
-            const by = Math.round(195 + rng() * 265);
-            const vx = horizontal ? (bx < W / 2 ? 540 : -540) : (rng() - 0.5) * 160;
+            const bx = Math.round(WALL_PAD + 18 + Math.random() * (W - WALL_PAD * 2 - bw - 36));
+            const by = Math.round(195 + Math.random() * 265);
+            const vx = horizontal ? (bx < W / 2 ? 540 : -540) : (Math.random() - 0.5) * 160;
             const vy = horizontal ? -140 : -540;
             const rect = { x: bx, y: by, w: bw, h: bh, vx, vy };
             if (!placed.some(p => rectsOverlap(rect, p, 12))) {
@@ -755,720 +656,7 @@
 
           if (hasSolvableCorridor(ballStart, holePos, walls, waterHazards)) {
             return {
-              seed,
               name,
-              par: 3,
               ballStart,
               holePos,
               walls,
-              sandTraps,
-              waterHazards,
-              boosts,
-              movers
-            };
-          }
-        }
-
-        // Fallback guaranteed tough dogleg hole
-        const rng = mulberry32(baseSeed);
-        return {
-          seed,
-          name: `${ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)].trim()} ${NOUNS[Math.floor(rng() * NOUNS.length)].trim()}`,
-          par: 3,
-          ballStart: { x: 72, y: 565 },
-          holePos: { x: 318, y: 105 },
-          walls: [
-            { x: 18, y: 410, w: 240, h: 18 },
-            { x: 132, y: 245, w: 240, h: 18 }
-          ],
-          sandTraps: [
-            { x: 255, y: 455, w: 95, h: 80 },
-            { x: 42, y: 145, w: 100, h: 75 }
-          ],
-          waterHazards: [
-            { x: 155, y: 315, w: 90, h: 60 }
-          ],
-          boosts: [],
-          movers: [
-            { x: 110, y: 165, w: 110, h: 16, minX: 34, maxX: 246, speed: 135, dir: 1 }
-          ]
-        };
-      }
-
-      // Stats in localStorage
-      let stats = { cleared: 0, streak: 0, bestStreak: 0 };
-      try {
-        const parsedStats = JSON.parse(localStorage.getItem('puttly_3putter_stats_v1') || 'null');
-        if (parsedStats) stats = { ...stats, ...parsedStats };
-      } catch (e) {}
-
-      function persistStats() {
-        try {
-          localStorage.setItem('puttly_3putter_stats_v1', JSON.stringify(stats));
-        } catch (e) {}
-      }
-
-      // Game State
-      let holeNumber = 1;
-      let holeData = JSON.parse(JSON.stringify(FIRST_HOLE));
-      let puttsUsed = 0;
-      let phase = 'START'; // 'START' | 'AIMING' | 'ROLLING' | 'SUNK' | 'BUST'
-
-      const ball = {
-        x: 195,
-        y: 565,
-        vx: 0,
-        vy: 0,
-        lastSafeX: 195,
-        lastSafeY: 565,
-        trail: []
-      };
-
-      const drag = {
-        active: false,
-        startX: 0,
-        startY: 0,
-        currX: 0,
-        currY: 0
-      };
-
-      let particles = [];
-      let shakeTime = 0;
-
-      // DOM Elements
-      const hudHole = document.getElementById('hud-hole');
-      const hudPar = document.getElementById('hud-par');
-      const hudPutts = document.getElementById('hud-putts');
-      const holeBanner = document.getElementById('hole-banner');
-      const toastEl = document.getElementById('toast');
-
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.classList.add('show');
-        clearTimeout(toastEl._t);
-        toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
-      }
-
-      function hideModals() {
-        document.getElementById('screen-start').classList.add('hidden');
-        document.getElementById('screen-hole-done').classList.add('hidden');
-        document.getElementById('screen-bust').classList.add('hidden');
-        document.getElementById('screen-seed').classList.add('hidden');
-      }
-
-      function loadHoleData(num, nextData) {
-        holeNumber = num;
-        holeData = JSON.parse(JSON.stringify(nextData));
-        puttsUsed = 0;
-        ball.x = holeData.ballStart.x;
-        ball.y = holeData.ballStart.y;
-        ball.lastSafeX = ball.x;
-        ball.lastSafeY = ball.y;
-        ball.vx = 0;
-        ball.vy = 0;
-        ball.trail = [];
-        particles = [];
-        drag.active = false;
-        if (phase !== 'START') phase = 'AIMING';
-
-        hudHole.textContent = `Hole #${holeNumber} ∞`;
-        hudPar.textContent = `Par ${holeData.par}`;
-        hudPutts.textContent = `0 / ${MAX_PUTTS}`;
-        holeBanner.textContent = `Hole #${holeNumber} — ${holeData.name}`;
-      }
-
-      function startRandomHole(nextNum = holeNumber, customSeed = null) {
-        const generated = generateDifficultHole(nextNum, customSeed);
-        loadHoleData(nextNum, generated);
-      }
-
-      // Responsive Canvas Scaling
-      function resizeCanvas() {
-        const wrap = document.getElementById('canvas-wrap');
-        const rect = wrap.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-      }
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-
-      function clientToLogical(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          x: ((clientX - rect.left) / rect.width) * W,
-          y: ((clientY - rect.top) / rect.height) * H
-        };
-      }
-
-      // Pointer Events
-      canvas.addEventListener('pointerdown', (e) => {
-        ensureAudio();
-        if (phase !== 'AIMING' || puttsUsed >= MAX_PUTTS) return;
-        const pt = clientToLogical(e.clientX, e.clientY);
-        drag.active = true;
-        drag.startX = pt.x;
-        drag.startY = pt.y;
-        drag.currX = pt.x;
-        drag.currY = pt.y;
-        canvas.setPointerCapture(e.pointerId);
-      });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (!drag.active) return;
-        const pt = clientToLogical(e.clientX, e.clientY);
-        drag.currX = pt.x;
-        drag.currY = pt.y;
-      });
-
-      canvas.addEventListener('pointerup', () => {
-        if (!drag.active) return;
-        drag.active = false;
-
-        const dx = drag.startX - drag.currX;
-        const dy = drag.startY - drag.currY;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 10) return;
-
-        const maxPull = 140;
-        const clamped = Math.min(dist, maxPull);
-        const powerRatio = clamped / maxPull;
-        const maxSpeed = 900;
-        const speed = powerRatio * maxSpeed;
-
-        ball.lastSafeX = ball.x;
-        ball.lastSafeY = ball.y;
-        ball.vx = (dx / dist) * speed;
-        ball.vy = (dy / dist) * speed;
-        ball.trail = [];
-
-        puttsUsed++;
-        hudPutts.textContent = `${puttsUsed} / ${MAX_PUTTS}`;
-        phase = 'ROLLING';
-        sfx.putt(powerRatio);
-      });
-
-      // Collision Helper: Circle vs AABB
-      function resolveCircleAABB(b, rect, restitution = 0.8) {
-        const closestX = Math.max(rect.x, Math.min(b.x, rect.x + rect.w));
-        const closestY = Math.max(rect.y, Math.min(b.y, rect.y + rect.h));
-        const dx = b.x - closestX;
-        const dy = b.y - closestY;
-        const distSq = dx * dx + dy * dy;
-
-        if (distSq < BALL_R * BALL_R) {
-          const dist = Math.sqrt(distSq) || 0.001;
-          const nx = dx / dist;
-          const ny = dy / dist;
-          const overlap = BALL_R - dist;
-          b.x += nx * overlap;
-          b.y += ny * overlap;
-
-          const vn = b.vx * nx + b.vy * ny;
-          if (vn < 0) {
-            b.vx -= (1 + restitution) * vn * nx;
-            b.vy -= (1 + restitution) * vn * ny;
-            const impactSpeed = Math.abs(vn);
-            if (impactSpeed > 45) {
-              sfx.wall(impactSpeed);
-              if (impactSpeed > 340) shakeTime = 0.08;
-            }
-          }
-        }
-      }
-
-      function spawnConfetti(x, y, colors = ['#FF3B30', '#FAF8F5', '#FFD60A', '#34C759']) {
-        for (let i = 0; i < 34; i++) {
-          const angle = Math.random() * Math.PI * 2;
-          const spd = 70 + Math.random() * 240;
-          particles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * spd,
-            vy: Math.sin(angle) * spd - 60,
-            color: colors[i % colors.length],
-            size: 4 + Math.random() * 4,
-            life: 0.75 + Math.random() * 0.45
-          });
-        }
-      }
-
-      // Physics Step
-      let lastTime = performance.now();
-      let animClock = 0;
-
-      function update(dt) {
-        animClock += dt;
-        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-
-        // Update moving obstacles
-        for (const m of holeData.movers) {
-          m.x += m.speed * m.dir * dt;
-          if (m.x <= m.minX) {
-            m.x = m.minX;
-            m.dir = 1;
-          } else if (m.x >= m.maxX) {
-            m.x = m.maxX;
-            m.dir = -1;
-          }
-        }
-
-        // Update particles
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vy += 320 * dt;
-          p.life -= dt;
-          if (p.life <= 0) particles.splice(i, 1);
-        }
-
-        if (phase !== 'ROLLING') return;
-
-        // Sub-stepping prevents tunneling
-        const subSteps = 6;
-        const subDt = dt / subSteps;
-
-        for (let s = 0; s < subSteps; s++) {
-          ball.x += ball.vx * subDt;
-          ball.y += ball.vy * subDt;
-
-          // Outer Border Bounce
-          if (ball.x - BALL_R < WALL_PAD) {
-            ball.x = WALL_PAD + BALL_R;
-            ball.vx = Math.abs(ball.vx) * 0.82;
-            sfx.wall(Math.abs(ball.vx));
-          } else if (ball.x + BALL_R > W - WALL_PAD) {
-            ball.x = W - WALL_PAD - BALL_R;
-            ball.vx = -Math.abs(ball.vx) * 0.82;
-            sfx.wall(Math.abs(ball.vx));
-          }
-
-          if (ball.y - BALL_R < WALL_PAD) {
-            ball.y = WALL_PAD + BALL_R;
-            ball.vy = Math.abs(ball.vy) * 0.82;
-            sfx.wall(Math.abs(ball.vy));
-          } else if (ball.y + BALL_R > H - WALL_PAD) {
-            ball.y = H - WALL_PAD - BALL_R;
-            ball.vy = -Math.abs(ball.vy) * 0.82;
-            sfx.wall(Math.abs(ball.vy));
-          }
-
-          // Static Walls & Movers
-          for (const w of holeData.walls) resolveCircleAABB(ball, w, 0.82);
-          for (const m of holeData.movers) resolveCircleAABB(ball, m, 0.9);
-
-          // Boost Strips
-          for (const b of holeData.boosts) {
-            if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
-              ball.vx += (b.vx || 0) * subDt * 6;
-              ball.vy += (b.vy || -520) * subDt * 6;
-              if (Math.random() < 0.08) sfx.boost();
-            }
-          }
-
-          // Water Hazards
-          for (const wh of holeData.waterHazards) {
-            if (ball.x > wh.x && ball.x < wh.x + wh.w && ball.y > wh.y && ball.y < wh.y + wh.h) {
-              sfx.water();
-              spawnConfetti(ball.x, ball.y, ['#2563EB', '#93C5FD', '#FFFFFF']);
-              ball.x = ball.lastSafeX;
-              ball.y = ball.lastSafeY;
-              ball.vx = 0;
-              ball.vy = 0;
-              ball.trail = [];
-              if (puttsUsed >= MAX_PUTTS) {
-                onOutOfPutts();
-                return;
-              }
-              phase = 'AIMING';
-              showToast(`WATER! ${MAX_PUTTS - puttsUsed} PUTT${MAX_PUTTS - puttsUsed === 1 ? '' : 'S'} LEFT`);
-              return;
-            }
-          }
-
-          // Friction (Turf vs Sand)
-          let inSand = false;
-          for (const st of holeData.sandTraps) {
-            if (ball.x > st.x && ball.x < st.x + st.w && ball.y > st.y && ball.y < st.y + st.h) {
-              inSand = true;
-              break;
-            }
-          }
-
-          const dragFactor = inSand ? Math.pow(0.012, subDt) : Math.pow(0.33, subDt);
-          ball.vx *= dragFactor;
-          ball.vy *= dragFactor;
-
-          // Cup Check with Lip-out Speed Threshold
-          const distToHole = Math.hypot(ball.x - holeData.holePos.x, ball.y - holeData.holePos.y);
-          const speed = Math.hypot(ball.vx, ball.vy);
-
-          if (distToHole < HOLE_R - 2) {
-            if (speed < 420) {
-              ball.x = holeData.holePos.x;
-              ball.y = holeData.holePos.y;
-              ball.vx = 0;
-              ball.vy = 0;
-              phase = 'SUNK';
-              sfx.sink();
-              spawnConfetti(ball.x, ball.y);
-              onHoleCompleted();
-              return;
-            } else {
-              sfx.lip();
-              ball.vx *= 0.88;
-              ball.vy *= 0.88;
-              ball.vx += (Math.random() - 0.5) * 90;
-            }
-          }
-        }
-
-        // Record ghost trail
-        if (Math.hypot(ball.vx, ball.vy) > 30) {
-          ball.trail.push({ x: ball.x, y: ball.y });
-          if (ball.trail.length > 16) ball.trail.shift();
-        }
-
-        // Stop threshold
-        if (Math.hypot(ball.vx, ball.vy) < 9) {
-          ball.vx = 0;
-          ball.vy = 0;
-          if (puttsUsed >= MAX_PUTTS) {
-            onOutOfPutts();
-          } else {
-            phase = 'AIMING';
-          }
-        }
-      }
-
-      function onHoleCompleted() {
-        stats.cleared += 1;
-        stats.streak += 1;
-        stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
-        persistStats();
-
-        const stars = puttsUsed === 1 ? 3 : puttsUsed === 2 ? 2 : 1;
-        let label = '3-PUTT CLUTCH!';
-        if (puttsUsed === 1) label = 'HOLE IN ONE!';
-        else if (puttsUsed === 2) label = '2-PUTT CLEAN!';
-
-        document.getElementById('done-title').textContent = label;
-        document.getElementById('done-sub').textContent = `Hole #${holeNumber} — ${holeData.name}`;
-        document.getElementById('done-putts').textContent = `${puttsUsed} / ${MAX_PUTTS}`;
-        document.getElementById('done-par').textContent = holeData.par;
-        document.getElementById('done-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-
-        setTimeout(() => {
-          document.getElementById('screen-hole-done').classList.remove('hidden');
-        }, 550);
-      }
-
-      function onOutOfPutts() {
-        phase = 'BUST';
-        stats.streak = 0;
-        persistStats();
-        sfx.bust();
-
-        document.getElementById('bust-sub').textContent = `No putts left on Hole #${holeNumber} (${holeData.name}).`;
-        document.getElementById('bust-putts').textContent = `${puttsUsed} / ${MAX_PUTTS}`;
-        document.getElementById('bust-par').textContent = holeData.par;
-        document.getElementById('bust-streak').textContent = `${stats.streak}`;
-
-        setTimeout(() => {
-          document.getElementById('screen-bust').classList.remove('hidden');
-        }, 420);
-      }
-
-      // Render Loop
-      function draw() {
-        ctx.save();
-        if (shakeTime > 0) {
-          ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
-        }
-
-        // Striped Turf Background
-        const stripeH = 30;
-        for (let y = 0; y < H; y += stripeH) {
-          ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? '#2E6F40' : '#286338';
-          ctx.fillRect(0, y, W, stripeH);
-        }
-
-        // Sand Bunkers
-        for (const s of holeData.sandTraps) {
-          ctx.fillStyle = '#E6C78B';
-          ctx.strokeStyle = '#141414';
-          ctx.lineWidth = 2.5;
-          roundRect(ctx, s.x, s.y, s.w, s.h, 14, true, true);
-        }
-
-        // Water Hazards
-        for (const wh of holeData.waterHazards) {
-          ctx.fillStyle = '#2563EB';
-          ctx.strokeStyle = '#141414';
-          ctx.lineWidth = 2.5;
-          roundRect(ctx, wh.x, wh.y, wh.w, wh.h, 12, true, true);
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-          ctx.lineWidth = 2;
-          const offset = Math.sin(animClock * 3) * 4;
-          ctx.beginPath();
-          ctx.moveTo(wh.x + 12, wh.y + wh.h * 0.4 + offset);
-          ctx.lineTo(wh.x + wh.w - 12, wh.y + wh.h * 0.4 + offset);
-          ctx.stroke();
-        }
-
-        // Boost Strips
-        for (const b of holeData.boosts) {
-          ctx.fillStyle = '#1D4ED8';
-          ctx.strokeStyle = '#141414';
-          ctx.lineWidth = 2.5;
-          roundRect(ctx, b.x, b.y, b.w, b.h, 8, true, true);
-
-          ctx.strokeStyle = '#93C5FD';
-          ctx.lineWidth = 2.5;
-          const step = (animClock * 40) % 20;
-          for (let cy = b.y + b.h - 10 - step; cy > b.y + 8; cy -= 20) {
-            ctx.beginPath();
-            ctx.moveTo(b.x + 10, cy + 6);
-            ctx.lineTo(b.x + b.w / 2, cy);
-            ctx.lineTo(b.x + b.w - 10, cy + 6);
-            ctx.stroke();
-          }
-        }
-
-        // Cup / Hole
-        ctx.fillStyle = '#141414';
-        ctx.beginPath();
-        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R + 3, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Flagstick & Coral Pennant
-        ctx.strokeStyle = '#FAF8F5';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(holeData.holePos.x, holeData.holePos.y);
-        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 42);
-        ctx.stroke();
-
-        ctx.fillStyle = '#FF3B30';
-        ctx.strokeStyle = '#141414';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(holeData.holePos.x, holeData.holePos.y - 42);
-        ctx.lineTo(holeData.holePos.x + 22, holeData.holePos.y - 34);
-        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 26);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Walls & Moving Obstacles
-        ctx.fillStyle = '#FAF8F5';
-        ctx.strokeStyle = '#141414';
-        ctx.lineWidth = 3;
-
-        for (const w of holeData.walls) {
-          roundRect(ctx, w.x, w.y, w.w, w.h, 6, true, true);
-        }
-
-        for (const m of holeData.movers) {
-          ctx.fillStyle = '#FFD60A';
-          roundRect(ctx, m.x, m.y, m.w, m.h, 6, true, true);
-        }
-
-        // Outer Frame Bumper
-        ctx.fillStyle = '#FAF8F5';
-        ctx.strokeStyle = '#141414';
-        ctx.lineWidth = 3;
-        ctx.fillRect(0, 0, W, WALL_PAD);
-        ctx.fillRect(0, H - WALL_PAD, W, WALL_PAD);
-        ctx.fillRect(0, 0, WALL_PAD, H);
-        ctx.fillRect(W - WALL_PAD, 0, WALL_PAD, H);
-        ctx.strokeRect(WALL_PAD, WALL_PAD, W - WALL_PAD * 2, H - WALL_PAD * 2);
-
-        // Ball Ghost Trail
-        for (let i = 0; i < ball.trail.length; i++) {
-          const t = ball.trail[i];
-          const alpha = (i / ball.trail.length) * 0.28;
-          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-          ctx.beginPath();
-          ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.5 * (i / ball.trail.length)), 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Aim Slingshot Preview
-        if (drag.active && phase === 'AIMING') {
-          const dx = drag.startX - drag.currX;
-          const dy = drag.startY - drag.currY;
-          const dist = Math.hypot(dx, dy);
-
-          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(drag.startX, drag.startY, 22, 0, Math.PI * 2);
-          ctx.stroke();
-
-          if (dist >= 10) {
-            const clamped = Math.min(dist, 140);
-            const ratio = clamped / 140;
-            const nx = dx / dist;
-            const ny = dy / dist;
-            const lineLen = 35 + ratio * 150;
-
-            ctx.save();
-            ctx.setLineDash([6, 6]);
-            ctx.strokeStyle = ratio > 0.8 ? '#FF3B30' : '#FAF8F5';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.moveTo(ball.x, ball.y);
-            ctx.lineTo(ball.x + nx * lineLen, ball.y + ny * lineLen);
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Golf Ball
-        if (phase !== 'SUNK') {
-          ctx.fillStyle = 'rgba(0,0,0,0.28)';
-          ctx.beginPath();
-          ctx.arc(ball.x + 2, ball.y + 3, BALL_R, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#141414';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
-
-        // Confetti Particles
-        for (const p of particles) {
-          ctx.fillStyle = p.color;
-          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-        }
-
-        ctx.restore();
-      }
-
-      function roundRect(ctx, x, y, w, h, r, fill, stroke) {
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
-        if (fill) ctx.fill();
-        if (stroke) ctx.stroke();
-      }
-
-      function loop(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-        update(dt);
-        draw();
-        requestAnimationFrame(loop);
-      }
-
-      function openSeedModal() {
-        document.getElementById('seed-stats-text').textContent =
-          `Cleared: ${stats.cleared} holes • Streak: ${stats.streak} (Best: ${stats.bestStreak})`;
-        document.getElementById('seed-input').value = holeData.seed || '';
-        document.getElementById('screen-seed').classList.remove('hidden');
-      }
-
-      // UI Button Wiring
-      document.getElementById('btn-play').onclick = () => {
-        ensureAudio();
-        hideModals();
-        phase = 'AIMING';
-        loadHoleData(1, FIRST_HOLE);
-      };
-
-      document.getElementById('btn-start-random').onclick = () => {
-        ensureAudio();
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(1, createFreshRandomSeed());
-      };
-
-      hudHole.onclick = openSeedModal;
-      document.getElementById('btn-close-seed').onclick = () => {
-        document.getElementById('screen-seed').classList.add('hidden');
-      };
-
-      document.getElementById('btn-roll-random').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(holeNumber + 1, createFreshRandomSeed());
-        showToast(`NEW SEED #${holeData.seed}`);
-      };
-
-      document.getElementById('btn-load-seed').onclick = () => {
-        const raw = document.getElementById('seed-input').value.trim();
-        if (!raw) return;
-        const parsedSeed = /^\d+$/.test(raw) ? parseInt(raw, 10) : hashSeed(raw);
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(holeNumber, parsedSeed);
-        showToast(`LOADED SEED ${parsedSeed}`);
-      };
-
-      document.getElementById('btn-copy-seed').onclick = () => {
-        const currentSeed = String(holeData.seed || '');
-        navigator.clipboard?.writeText(currentSeed);
-        showToast(`COPIED SEED ${currentSeed}`);
-      };
-
-      document.getElementById('btn-random-hole').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(holeNumber + 1, createFreshRandomSeed());
-        showToast('RANDOMIZED HOLE!');
-      };
-
-      document.getElementById('btn-next-hole').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(holeNumber + 1, createFreshRandomSeed());
-      };
-
-      document.getElementById('btn-replay-hole').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        loadHoleData(holeNumber, holeData);
-      };
-
-      document.getElementById('btn-retry-bust').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        loadHoleData(holeNumber, holeData);
-      };
-
-      document.getElementById('btn-skip-random').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        startRandomHole(holeNumber + 1, createFreshRandomSeed());
-      };
-
-      document.getElementById('btn-reset').onclick = () => {
-        hideModals();
-        phase = 'AIMING';
-        loadHoleData(holeNumber, holeData);
-      };
-
-      document.getElementById('btn-sound').onclick = (e) => {
-        soundEnabled = !soundEnabled;
-        e.target.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
-      };
-
-      loadHoleData(1, FIRST_HOLE);
-      requestAnimationFrame(loop);
-    })();
-  </script>
-</body>
-</html>
