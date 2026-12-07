@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Puttly" />
+  <title>Puttly — Unlimited Pocket Mini Golf</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --ink: #141414;
+      --turf: #2E6F40;
+      --turf-alt: #286338;
+      --accent: #FF3B30;
+      --sand: #E6C78B;
+      --water: #2563EB;
+      --boost: #3B82F6;
+      --card: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #141414;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      max-height: 900px;
+      background-color: var(--bg);
+      display: flex;
+      flex-direction: column;
+      border-left: 3px solid var(--ink);
+      border-right: 3px solid var(--ink);
+      overflow: hidden;
+    }
+
+    @media (min-width: 432px) {
+      #app {
+        height: 94vh;
+        border: 3px solid var(--ink);
+        border-radius: 20px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      }
+    }
+
+    /* Header HUD */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-bottom: 3px solid var(--ink);
+      z-index: 10;
+      gap: 6px;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      display: inline-block;
+    }
+
+    .hud-pills {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .pill.clickable {
+      cursor: pointer;
+      background: #F0ECE3;
+    }
+    .pill.clickable:active {
+      transform: scale(0.95);
+    }
+
+    .pill.accent {
+      background: var(--accent);
+      color: #FFF;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .icon-btn.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    /* Game Canvas Area */
+    #canvas-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      background: var(--turf);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Hole Title Banner */
+    #hole-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(250, 248, 245, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 3px 0 var(--ink);
+      z-index: 5;
+    }
+
+    /* Toast Feedback */
+    #toast {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+      z-index: 15;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Bottom Action Bar */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: var(--bg);
+      border-top: 3px solid var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .footer-hint {
+      color: #4A4A4A;
+      font-size: 11px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-sm {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--ink);
+      transition: transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn-sm:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    /* Editor Toolbar */
+    #editor-bar {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 12px;
+      background: #F2EFE9;
+      border-top: 3px solid var(--ink);
+      z-index: 12;
+    }
+
+    #editor-bar.active {
+      display: flex;
+    }
+
+    .editor-row {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .tool-btn {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tool-btn.selected {
+      background: var(--accent);
+      color: #FFF;
+    }
+
+    /* Overlays & Modals */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 20, 20, 0.72);
+      backdrop-filter: blur(3px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      z-index: 30;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      background: var(--bg);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 20px;
+      width: 100%;
+      max-width: 370px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      box-shadow: 0 8px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .card h1 {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      margin-bottom: 4px;
+    }
+
+    .card h2 {
+      font-size: 22px;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .card p {
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #FFF;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.08s;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      background: var(--card);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 8px 4px;
+    }
+
+    .stat-box .val {
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .stat-box .lbl {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #555;
+    }
+
+    .seed-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .seed-input {
+      flex: 1;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card);
+      color: var(--ink);
+    }
+
+    textarea.json-box {
+      width: 100%;
+      height: 110px;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      margin-bottom: 10px;
+      resize: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="brand"><span class="brand-dot"></span> PUTTLY</div>
+      <div class="hud-pills">
+        <div class="pill clickable" id="hud-hole" title="Randomize or Jump to Seed">Hole #1 ∞</div>
+        <div class="pill" id="hud-par">Par 2</div>
+        <div class="pill accent" id="hud-strokes">0</div>
+        <button class="icon-btn" id="btn-edit-toggle" title="Level Editor">EDIT</button>
+      </div>
+    </header>
+
+    <div id="canvas-wrap">
+      <div id="hole-banner">Hole #1 — The Warmup</div>
+      <div id="toast">NICE PUTT!</div>
+      <canvas id="game"></canvas>
+
+      <!-- Start Screen -->
+      <div class="overlay" id="screen-start">
+        <div class="card">
+          <h1>PUTTLY</h1>
+          <p>Unlimited Randomized Mini Golf.<br/>Every hole can be generated fresh or replayed by seed.</p>
+          <button class="btn-primary" id="btn-play">TEE OFF (HOLE #1)</button>
+          <button class="btn-secondary" id="btn-start-random">NEW RANDOM HOLE</button>
+        </div>
+      </div>
+
+      <!-- Hole Complete Modal -->
+      <div class="overlay hidden" id="screen-hole-done">
+        <div class="card">
+          <h2 id="done-title">BIRDIE!</h2>
+          <p id="done-sub">Hole #1 Cleared</p>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="val" id="done-strokes">2</div>
+              <div class="lbl">Strokes</div>
+            </div>
+            <div class="stat-box">
+              <div class="val" id="done-par">3</div>
+              <div class="lbl">Par</div>
+            </div>
+            <div class="stat-box">
+              <div class="val" id="done-stars">★★★</div>
+              <div class="lbl">Rating</div>
+            </div>
+          </div>
+          <button class="btn-primary" id="btn-next-hole">NEXT RANDOM HOLE →</button>
+          <button class="btn-secondary" id="btn-replay-hole">REPLAY THIS HOLE</button>
+        </div>
+      </div>
+
+      <!-- Seed & Endless Controls Modal -->
+      <div class="overlay hidden" id="screen-seed">
+        <div class="card">
+          <h2>ENDLESS GENERATOR</h2>
+          <p id="seed-stats-text">Cleared: 0 holes • Best streak: 0</p>
+          <button class="btn-primary" id="btn-roll-random">GENERATE NEW RANDOM HOLE</button>
+          <div class="seed-row">
+            <input type="text" class="seed-input" id="seed-input" placeholder="Enter seed or hole #" />
+            <button class="btn-sm" id="btn-load-seed">GO</button>
+          </div>
+          <button class="btn-secondary" id="btn-copy-seed">COPY CURRENT SEED</button>
+          <button class="btn-secondary" id="btn-close-seed">BACK TO GREEN</button>
+        </div>
+      </div>
+
+      <!-- JSON Import/Export Modal -->
+      <div class="overlay hidden" id="screen-json">
+        <div class="card">
+          <h2>HOLE JSON</h2>
+          <p>Copy this layout or paste JSON to load a custom green.</p>
+          <textarea class="json-box" id="json-textarea"></textarea>
+          <button class="btn-primary" id="btn-apply-json">LOAD &amp; PLAY JSON</button>
+          <button class="btn-secondary" id="btn-copy-json">COPY TO CLIPBOARD</button>
+          <button class="btn-secondary" id="btn-close-json">CLOSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Editor Toolbar -->
+    <div id="editor-bar">
+      <div class="editor-row">
+        <button class="tool-btn selected" data-tool="move">Move Tee/Cup</button>
+        <button class="tool-btn" data-tool="wall">+ Wall</button>
+        <button class="tool-btn" data-tool="sand">+ Sand</button>
+        <button class="tool-btn" data-tool="water">+ Water</button>
+        <button class="tool-btn" data-tool="boost">+ Boost</button>
+        <button class="tool-btn" data-tool="delete">Erase</button>
+      </div>
+      <div class="editor-row" style="justify-content: space-between; align-items: center;">
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button class="tool-btn" id="btn-par-minus">Par -</button>
+          <span id="editor-par-lbl" style="font-size:11px;font-weight:900;">Par: 2</span>
+          <button class="tool-btn" id="btn-par-plus">Par +</button>
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="tool-btn" id="btn-clear-objs">Clear</button>
+          <button class="tool-btn" id="btn-open-json">JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <span class="footer-hint" id="footer-hint">Drag anywhere to aim • Release to putt</span>
+      <div style="display:flex; gap:5px;">
+        <button class="btn-sm" id="btn-random-hole" title="Generate a fresh randomized hole">Random</button>
+        <button class="btn-sm" id="btn-sound">SFX: ON</button>
+        <button class="btn-sm" id="btn-reset">Reset</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      // Logical coordinate system (portrait 390x660)
+      const W = 390;
+      const H = 660;
+      const WALL_PAD = 18;
+      const BALL_R = 9;
+      const HOLE_R = 15;
+
+      // Audio Synthesizer (Web Audio API)
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playTone(freq, endFreq, dur, type = 'sine', vol = 0.15) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      const sfx = {
+        putt: (powerRatio) => playTone(160 + powerRatio * 120, 55, 0.11, 'triangle', 0.22),
+        wall: (speed) => playTone(320, 140, 0.06, 'sine', Math.min(0.18, speed * 0.015)),
+        water: () => playTone(280, 90, 0.25, 'sine', 0.18),
+        boost: () => playTone(340, 760, 0.18, 'triangle', 0.14),
+        lip: () => playTone(520, 390, 0.09, 'sine', 0.12),
+        sink: () => {
+          playTone(440, 440, 0.08, 'triangle', 0.16);
+          setTimeout(() => playTone(554.37, 554.37, 0.08, 'triangle', 0.16), 75);
+          setTimeout(() => playTone(659.25, 880, 0.22, 'triangle', 0.2), 150);
+        }
+      };
+
+      // Deterministic Seeded PRNG (mulberry32)
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function hashSeed(input) {
+        const str = String(input);
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0) || 1337;
+      }
+
+      function createFreshRandomSeed() {
+        const arr = new Uint32Array(1);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+          return arr[0] || Math.floor(Math.random() * 1e9) + 1;
+        }
+        return Math.floor(Math.random() * 1e9) + 1;
+      }
+
+      const FIRST_HOLE = {
+        seed: 1,
+        name: "The Warmup",
+        par: 2,
+        ballStart: { x: 195, y: 555 },
+        holePos: { x: 195, y: 120 },
+        walls: [],
+        sandTraps: [
+          { x: 55, y: 290, w: 80, h: 90 },
+          { x: 255, y: 290, w: 80, h: 90 }
+        ],
+        waterHazards: [],
+        boosts: [],
+        movers: []
+      };
+
+      const ADJECTIVES = [
+        "Emerald", "Royal", "Crooked", "Sunken", "Windy", "Velvet", "Twin", "Narrow",
+        "Grand", "Hidden", "Solar", "Drift", "Mirage", "Bramble", "Echo", "Cobalt"
+      ];
+      const NOUNS = [
+        "Fairway", "Ridge", "Basin", "Crossing", "Canyon", "Bend", "Terrace", "Links",
+        "Chute", "Approach", "Hollow", "Spire", "Lagoon", "Overlook", "Switchback", "Green"
+      ];
+
+      function rectsOverlap(a, b, pad = 12) {
+        return !(
+          a.x + a.w + pad < b.x ||
+          a.x - pad > b.x + b.w ||
+          a.y + a.h + pad < b.y ||
+          a.y - pad > b.y + b.h
+        );
+      }
+
+      function isPathClear(p1, p2, obstacles, clearance = 20) {
+        const steps = 28;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const px = p1.x + (p2.x - p1.x) * t;
+          const py = p1.y + (p2.y - p1.y) * t;
+          for (const obs of obstacles) {
+            if (
+              px > obs.x - clearance &&
+              px < obs.x + obs.w + clearance &&
+              py > obs.y - clearance &&
+              py < obs.y + obs.h + clearance
+            ) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function generateUnlimitedHole(holeNumber, explicitSeed = null) {
+        const seed = explicitSeed !== null ? explicitSeed : createFreshRandomSeed();
+        if (holeNumber === 1 && explicitSeed === 1) {
+          return JSON.parse(JSON.stringify(FIRST_HOLE));
+        }
+
+        const rng = mulberry32(hashSeed(`${holeNumber}:${seed}`));
+        const intensity = Math.min(1, (holeNumber - 1) / 35);
+
+        const adj = ADJECTIVES[Math.floor(rng() * ADJECTIVES.length)];
+        const noun = NOUNS[Math.floor(rng() * NOUNS.length)];
+        const name = `${adj} ${noun}`;
+
+        const ballStart = {
+          x: Math.round(52 + rng() * (W - 104)),
+          y: Math.round(530 + rng() * 72)
+        };
+        const holePos = {
+          x: Math.round(52 + rng() * (W - 104)),
+          y: Math.round(70 + rng() * 82)
+        };
+
+        const safeBall = { x: ballStart.x - 36, y: ballStart.y - 36, w: 72, h: 72 };
+        const safeHole = { x: holePos.x - 40, y: holePos.y - 40, w: 80, h: 80 };
+        const placed = [safeBall, safeHole];
+
+        const walls = [];
+        const sandTraps = [];
+        const waterHazards = [];
+        const boosts = [];
+        const movers = [];
+
+        // Baffle walls with generous lane openings so shots remain solvable
+        const maxWalls = rng() < 0.25 + intensity * 0.55 ? 3 : 2;
+        const wallCount = 1 + Math.floor(rng() * maxWalls);
+        for (let i = 0; i < wallCount; i++) {
+          const bandY = 185 + i * (310 / Math.max(1, wallCount)) + (rng() - 0.5) * 24;
+          const fromLeft = i % 2 === 0 ? rng() > 0.3 : rng() > 0.7;
+          const wallW = Math.round(95 + rng() * 115);
+          const wx = fromLeft ? WALL_PAD : W - WALL_PAD - wallW;
+          const rect = { x: wx, y: Math.round(bandY), w: wallW, h: 18 };
+          if (!placed.some(p => rectsOverlap(rect, p, 16))) {
+            walls.push(rect);
+            placed.push(rect);
+          }
+        }
+
+        // Sand bunkers
+        const sandCount = Math.floor(rng() * 3);
+        for (let i = 0; i < sandCount; i++) {
+          const sw = Math.round(60 + rng() * 52);
+          const sh = Math.round(52 + rng() * 48);
+          const sx = Math.round(WALL_PAD + 10 + rng() * (W - WALL_PAD * 2 - sw - 20));
+          const sy = Math.round(170 + rng() * 315);
+          const rect = { x: sx, y: sy, w: sw, h: sh };
+          if (!placed.some(p => rectsOverlap(rect, p, 12))) {
+            sandTraps.push(rect);
+            placed.push(rect);
+          }
+        }
+
+        // Water hazards
+        if (rng() < 0.25 + intensity * 0.45) {
+          const ww = Math.round(64 + rng() * 48);
+          const wh = Math.round(48 + rng() * 38);
+          const wx = Math.round(WALL_PAD + 14 + rng() * (W - WALL_PAD * 2 - ww - 28));
+          const wy = Math.round(180 + rng() * 285);
+          const rect = { x: wx, y: wy, w: ww, h: wh };
+          if (!placed.some(p => rectsOverlap(rect, p, 16))) {
+            waterHazards.push(rect);
+            placed.push(rect);
+          }
+        }
+
+        // Directional boost strips (up, left, or right)
+        if (rng() < 0.3 + intensity * 0.3) {
+          const horizontal = rng() > 0.65;
+          const bw = horizontal ? 72 : 42;
+          const bh = horizontal ? 42 : 70;
+          const bx = Math.round(WALL_PAD + 18 + rng() * (W - WALL_PAD * 2 - bw - 36));
+          const by = Math.round(200 + rng() * 260);
+          let vx = 0;
+          let vy = -500;
+          if (horizontal) {
+            vx = bx < W / 2 ? 480 : -480;
+            vy = -120;
+          }
+          const rect = { x: bx, y: by, w: bw, h: bh, vx, vy };
+          if (!placed.some(p => rectsOverlap(rect, p, 14))) {
+            boosts.push(rect);
+            placed.push(rect);
+          }
+        }
+
+        // Moving obstacle bars
+        if (rng() < 0.2 + intensity * 0.45) {
+          const my = Math.round(235 + rng() * 195);
+          const mw = Math.round(80 + rng() * 38);
+          const minX = WALL_PAD + 14;
+          const maxX = W - WALL_PAD - mw - 14;
+          const startX = Math.round(minX + rng() * Math.max(10, maxX - minX));
+          const rect = {
+            x: startX,
+            y: my,
+            w: mw,
+            h: 16,
+            minX,
+            maxX,
+            speed: 75 + intensity * 85 + rng() * 45,
+            dir: rng() > 0.5 ? 1 : -1
+          };
+          if (!placed.some(p => rectsOverlap({ x: WALL_PAD, y: my - 12, w: W - WALL_PAD * 2, h: 40 }, p, 6))) {
+            movers.push(rect);
+          }
+        }
+
+        const directClear = isPathClear(ballStart, holePos, [...walls, ...waterHazards], 22);
+        let par = directClear && walls.length === 0 ? 2 : 3;
+        if ((walls.length >= 3 && waterHazards.length > 0) || movers.length >= 1 && walls.length >= 2) {
+          par = 4;
+        }
+
+        return {
+          seed,
+          name,
+          par,
+          ballStart,
+          holePos,
+          walls,
+          sandTraps,
+          waterHazards,
+          boosts,
+          movers
+        };
+      }
+
+      // Stats in localStorage
+      let stats = { cleared: 0, streak: 0, bestStreak: 0 };
+      try {
+        const parsedStats = JSON.parse(localStorage.getItem('puttly_endless_stats_v1') || 'null');
+        if (parsedStats) stats = { ...stats, ...parsedStats };
+      } catch (e) {}
+
+      function persistStats() {
+        try {
+          localStorage.setItem('puttly_endless_stats_v1', JSON.stringify(stats));
+        } catch (e) {}
+      }
+
+      // Game State
+      let holeNumber = 1;
+      let holeData = JSON.parse(JSON.stringify(FIRST_HOLE));
+      let strokes = 0;
+      let phase = 'START'; // 'START' | 'AIMING' | 'ROLLING' | 'SUNK'
+      let editorMode = false;
+      let editorTool = 'move';
+      let editorDragStart = null;
+      let editorDragCurr = null;
+      let draggingTarget = null; // 'ball' | 'hole'
+
+      const ball = {
+        x: 195,
+        y: 555,
+        vx: 0,
+        vy: 0,
+        lastSafeX: 195,
+        lastSafeY: 555,
+        trail: []
+      };
+
+      const drag = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        currX: 0,
+        currY: 0
+      };
+
+      let particles = [];
+      let shakeTime = 0;
+
+      // DOM Elements
+      const hudHole = document.getElementById('hud-hole');
+      const hudPar = document.getElementById('hud-par');
+      const hudStrokes = document.getElementById('hud-strokes');
+      const holeBanner = document.getElementById('hole-banner');
+      const toastEl = document.getElementById('toast');
+      const footerHint = document.getElementById('footer-hint');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
+      }
+
+      function loadHoleData(num, nextData) {
+        holeNumber = num;
+        holeData = JSON.parse(JSON.stringify(nextData));
+        strokes = 0;
+        ball.x = holeData.ballStart.x;
+        ball.y = holeData.ballStart.y;
+        ball.lastSafeX = ball.x;
+        ball.lastSafeY = ball.y;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.trail = [];
+        particles = [];
+        drag.active = false;
+        if (phase !== 'START') phase = 'AIMING';
+
+        hudHole.textContent = `Hole #${holeNumber} ∞`;
+        hudPar.textContent = `Par ${holeData.par}`;
+        hudStrokes.textContent = `0`;
+        holeBanner.textContent = `Hole #${holeNumber} — ${holeData.name}`;
+        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
+      }
+
+      function startRandomHole(nextNum = holeNumber, customSeed = null) {
+        const generated = generateUnlimitedHole(nextNum, customSeed);
+        loadHoleData(nextNum, generated);
+      }
+
+      // Responsive Canvas Scaling
+      function resizeCanvas() {
+        const wrap = document.getElementById('canvas-wrap');
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function clientToLogical(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * W,
+          y: ((clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      // Pointer Events
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        const pt = clientToLogical(e.clientX, e.clientY);
+
+        if (editorMode) {
+          if (editorTool === 'move') {
+            if (Math.hypot(pt.x - holeData.ballStart.x, pt.y - holeData.ballStart.y) < 26) {
+              draggingTarget = 'ball';
+            } else if (Math.hypot(pt.x - holeData.holePos.x, pt.y - holeData.holePos.y) < 26) {
+              draggingTarget = 'hole';
+            }
+          } else if (editorTool === 'delete') {
+            deleteObjectAt(pt.x, pt.y);
+          } else {
+            editorDragStart = pt;
+            editorDragCurr = pt;
+          }
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        if (phase !== 'AIMING') return;
+        drag.active = true;
+        drag.startX = pt.x;
+        drag.startY = pt.y;
+        drag.currX = pt.x;
+        drag.currY = pt.y;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pt = clientToLogical(e.clientX, e.clientY);
+
+        if (editorMode) {
+          if (draggingTarget === 'ball') {
+            holeData.ballStart.x = Math.max(30, Math.min(W - 30, Math.round(pt.x)));
+            holeData.ballStart.y = Math.max(30, Math.min(H - 30, Math.round(pt.y)));
+            ball.x = holeData.ballStart.x;
+            ball.y = holeData.ballStart.y;
+          } else if (draggingTarget === 'hole') {
+            holeData.holePos.x = Math.max(30, Math.min(W - 30, Math.round(pt.x)));
+            holeData.holePos.y = Math.max(30, Math.min(H - 30, Math.round(pt.y)));
+          } else if (editorDragStart) {
+            editorDragCurr = pt;
+          }
+          return;
+        }
+
+        if (!drag.active) return;
+        drag.currX = pt.x;
+        drag.currY = pt.y;
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (editorMode) {
+          if (editorDragStart && editorDragCurr) {
+            const x = Math.round(Math.min(editorDragStart.x, editorDragCurr.x));
+            const y = Math.round(Math.min(editorDragStart.y, editorDragCurr.y));
+            const w = Math.max(18, Math.round(Math.abs(editorDragCurr.x - editorDragStart.x)));
+            const h = Math.max(18, Math.round(Math.abs(editorDragCurr.y - editorDragStart.y)));
+            if (editorTool === 'wall') holeData.walls.push({ x, y, w, h });
+            if (editorTool === 'sand') holeData.sandTraps.push({ x, y, w, h });
+            if (editorTool === 'water') holeData.waterHazards.push({ x, y, w, h });
+            if (editorTool === 'boost') holeData.boosts.push({ x, y, w, h, vx: 0, vy: -500 });
+          }
+          draggingTarget = null;
+          editorDragStart = null;
+          editorDragCurr = null;
+          return;
+        }
+
+        if (!drag.active) return;
+        drag.active = false;
+
+        const dx = drag.startX - drag.currX;
+        const dy = drag.startY - drag.currY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) return;
+
+        const maxPull = 140;
+        const clamped = Math.min(dist, maxPull);
+        const powerRatio = clamped / maxPull;
+        const maxSpeed = 880;
+        const speed = powerRatio * maxSpeed;
+
+        ball.lastSafeX = ball.x;
+        ball.lastSafeY = ball.y;
+        ball.vx = (dx / dist) * speed;
+        ball.vy = (dy / dist) * speed;
+        ball.trail = [];
+
+        strokes++;
+        hudStrokes.textContent = strokes;
+        phase = 'ROLLING';
+        sfx.putt(powerRatio);
+      });
+
+      function deleteObjectAt(x, y) {
+        const hit = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+        holeData.walls = holeData.walls.filter(r => !hit(r));
+        holeData.sandTraps = holeData.sandTraps.filter(r => !hit(r));
+        holeData.waterHazards = holeData.waterHazards.filter(r => !hit(r));
+        holeData.boosts = holeData.boosts.filter(r => !hit(r));
+        holeData.movers = holeData.movers.filter(r => !hit(r));
+      }
+
+      // Collision Helper: Circle vs AABB
+      function resolveCircleAABB(b, rect, restitution = 0.8) {
+        const closestX = Math.max(rect.x, Math.min(b.x, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(b.y, rect.y + rect.h));
+        const dx = b.x - closestX;
+        const dy = b.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < BALL_R * BALL_R) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = BALL_R - dist;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn < 0) {
+            b.vx -= (1 + restitution) * vn * nx;
+            b.vy -= (1 + restitution) * vn * ny;
+            const impactSpeed = Math.abs(vn);
+            if (impactSpeed > 45) {
+              sfx.wall(impactSpeed);
+              if (impactSpeed > 340) shakeTime = 0.08;
+            }
+          }
+        }
+      }
+
+      function spawnConfetti(x, y, colors = ['#FF3B30', '#FAF8F5', '#FFD60A', '#34C759']) {
+        for (let i = 0; i < 34; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 240;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 60,
+            color: colors[i % colors.length],
+            size: 4 + Math.random() * 4,
+            life: 0.75 + Math.random() * 0.45
+          });
+        }
+      }
+
+      // Physics Step
+      let lastTime = performance.now();
+      let animClock = 0;
+
+      function update(dt) {
+        animClock += dt;
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+        // Update moving obstacles
+        for (const m of holeData.movers) {
+          m.x += m.speed * m.dir * dt;
+          if (m.x <= m.minX) {
+            m.x = m.minX;
+            m.dir = 1;
+          } else if (m.x >= m.maxX) {
+            m.x = m.maxX;
+            m.dir = -1;
+          }
+        }
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (phase !== 'ROLLING') return;
+
+        // Sub-stepping prevents tunneling
+        const subSteps = 6;
+        const subDt = dt / subSteps;
+
+        for (let s = 0; s < subSteps; s++) {
+          ball.x += ball.vx * subDt;
+          ball.y += ball.vy * subDt;
+
+          // Outer Border Bounce
+          if (ball.x - BALL_R < WALL_PAD) {
+            ball.x = WALL_PAD + BALL_R;
+            ball.vx = Math.abs(ball.vx) * 0.82;
+            sfx.wall(Math.abs(ball.vx));
+          } else if (ball.x + BALL_R > W - WALL_PAD) {
+            ball.x = W - WALL_PAD - BALL_R;
+            ball.vx = -Math.abs(ball.vx) * 0.82;
+            sfx.wall(Math.abs(ball.vx));
+          }
+
+          if (ball.y - BALL_R < WALL_PAD) {
+            ball.y = WALL_PAD + BALL_R;
+            ball.vy = Math.abs(ball.vy) * 0.82;
+            sfx.wall(Math.abs(ball.vy));
+          } else if (ball.y + BALL_R > H - WALL_PAD) {
+            ball.y = H - WALL_PAD - BALL_R;
+            ball.vy = -Math.abs(ball.vy) * 0.82;
+            sfx.wall(Math.abs(ball.vy));
+          }
+
+          // Static Walls & Movers
+          for (const w of holeData.walls) resolveCircleAABB(ball, w, 0.82);
+          for (const m of holeData.movers) resolveCircleAABB(ball, m, 0.9);
+
+          // Boost Strips
+          for (const b of holeData.boosts) {
+            if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
+              ball.vx += (b.vx || 0) * subDt * 6;
+              ball.vy += (b.vy || -500) * subDt * 6;
+              if (Math.random() < 0.08) sfx.boost();
+            }
+          }
+
+          // Water Hazards
+          for (const wh of holeData.waterHazards) {
+            if (ball.x > wh.x && ball.x < wh.x + wh.w && ball.y > wh.y && ball.y < wh.y + wh.h) {
+              sfx.water();
+              spawnConfetti(ball.x, ball.y, ['#2563EB', '#93C5FD', '#FFFFFF']);
+              strokes++;
+              hudStrokes.textContent = strokes;
+              ball.x = ball.lastSafeX;
+              ball.y = ball.lastSafeY;
+              ball.vx = 0;
+              ball.vy = 0;
+              ball.trail = [];
+              phase = 'AIMING';
+              showToast('WATER HAZARD! +1 STROKE');
+              return;
+            }
+          }
+
+          // Friction (Turf vs Sand)
+          let inSand = false;
+          for (const st of holeData.sandTraps) {
+            if (ball.x > st.x && ball.x < st.x + st.w && ball.y > st.y && ball.y < st.y + st.h) {
+              inSand = true;
+              break;
+            }
+          }
+
+          const dragFactor = inSand ? Math.pow(0.015, subDt) : Math.pow(0.32, subDt);
+          ball.vx *= dragFactor;
+          ball.vy *= dragFactor;
+
+          // Cup Check with Lip-out Speed Threshold
+          const distToHole = Math.hypot(ball.x - holeData.holePos.x, ball.y - holeData.holePos.y);
+          const speed = Math.hypot(ball.vx, ball.vy);
+
+          if (distToHole < HOLE_R - 2) {
+            if (speed < 440) {
+              ball.x = holeData.holePos.x;
+              ball.y = holeData.holePos.y;
+              ball.vx = 0;
+              ball.vy = 0;
+              phase = 'SUNK';
+              sfx.sink();
+              spawnConfetti(ball.x, ball.y);
+              onHoleCompleted();
+              return;
+            } else {
+              sfx.lip();
+              ball.vx *= 0.88;
+              ball.vy *= 0.88;
+              ball.vx += (Math.random() - 0.5) * 90;
+            }
+          }
+        }
+
+        // Record ghost trail
+        if (Math.hypot(ball.vx, ball.vy) > 30) {
+          ball.trail.push({ x: ball.x, y: ball.y });
+          if (ball.trail.length > 16) ball.trail.shift();
+        }
+
+        // Stop threshold
+        if (Math.hypot(ball.vx, ball.vy) < 9) {
+          ball.vx = 0;
+          ball.vy = 0;
+          phase = 'AIMING';
+        }
+      }
+
+      function onHoleCompleted() {
+        stats.cleared += 1;
+        if (strokes <= holeData.par) {
+          stats.streak += 1;
+          stats.bestStreak = Math.max(stats.bestStreak, stats.streak);
+        } else {
+          stats.streak = 0;
+        }
+        persistStats();
+
+        const stars = strokes === 1 ? 3 : strokes <= holeData.par ? 3 : strokes === holeData.par + 1 ? 2 : 1;
+        const diff = strokes - holeData.par;
+        let label = 'PAR!';
+        if (strokes === 1) label = 'HOLE IN ONE!';
+        else if (diff <= -2) label = 'EAGLE!';
+        else if (diff === -1) label = 'BIRDIE!';
+        else if (diff === 1) label = 'BOGEY';
+        else if (diff >= 2) label = `+${diff} OVER PAR`;
+
+        document.getElementById('done-title').textContent = label;
+        document.getElementById('done-sub').textContent = `Hole #${holeNumber} — ${holeData.name}`;
+        document.getElementById('done-strokes').textContent = strokes;
+        document.getElementById('done-par').textContent = holeData.par;
+        document.getElementById('done-stars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+
+        setTimeout(() => {
+          document.getElementById('screen-hole-done').classList.remove('hidden');
+        }, 550);
+      }
+
+      // Render Loop
+      function draw() {
+        ctx.save();
+        if (shakeTime > 0) {
+          ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+        }
+
+        // Striped Turf Background
+        const stripeH = 30;
+        for (let y = 0; y < H; y += stripeH) {
+          ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? '#2E6F40' : '#286338';
+          ctx.fillRect(0, y, W, stripeH);
+        }
+
+        // Sand Bunkers
+        for (const s of holeData.sandTraps) {
+          ctx.fillStyle = '#E6C78B';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, s.x, s.y, s.w, s.h, 14, true, true);
+        }
+
+        // Water Hazards
+        for (const wh of holeData.waterHazards) {
+          ctx.fillStyle = '#2563EB';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, wh.x, wh.y, wh.w, wh.h, 12, true, true);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 2;
+          const offset = Math.sin(animClock * 3) * 4;
+          ctx.beginPath();
+          ctx.moveTo(wh.x + 12, wh.y + wh.h * 0.4 + offset);
+          ctx.lineTo(wh.x + wh.w - 12, wh.y + wh.h * 0.4 + offset);
+          ctx.stroke();
+        }
+
+        // Boost Strips
+        for (const b of holeData.boosts) {
+          ctx.fillStyle = '#1D4ED8';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, b.x, b.y, b.w, b.h, 8, true, true);
+
+          ctx.strokeStyle = '#93C5FD';
+          ctx.lineWidth = 2.5;
+          const step = (animClock * 40) % 20;
+          for (let cy = b.y + b.h - 10 - step; cy > b.y + 8; cy -= 20) {
+            ctx.beginPath();
+            ctx.moveTo(b.x + 10, cy + 6);
+            ctx.lineTo(b.x + b.w / 2, cy);
+            ctx.lineTo(b.x + b.w - 10, cy + 6);
+            ctx.stroke();
+          }
+        }
+
+        // Cup / Hole
+        ctx.fillStyle = '#141414';
+        ctx.beginPath();
+        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R + 3, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Flagstick & Coral Pennant
+        ctx.strokeStyle = '#FAF8F5';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(holeData.holePos.x, holeData.holePos.y);
+        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 42);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FF3B30';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(holeData.holePos.x, holeData.holePos.y - 42);
+        ctx.lineTo(holeData.holePos.x + 22, holeData.holePos.y - 34);
+        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Walls & Moving Obstacles
+        ctx.fillStyle = '#FAF8F5';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 3;
+
+        for (const w of holeData.walls) {
+          roundRect(ctx, w.x, w.y, w.w, w.h, 6, true, true);
+        }
+
+        for (const m of holeData.movers) {
+          ctx.fillStyle = '#FFD60A';
+          roundRect(ctx, m.x, m.y, m.w, m.h, 6, true, true);
+        }
+
+        // Outer Frame Bumper
+        ctx.fillStyle = '#FAF8F5';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 3;
+        ctx.fillRect(0, 0, W, WALL_PAD);
+        ctx.fillRect(0, H - WALL_PAD, W, WALL_PAD);
+        ctx.fillRect(0, 0, WALL_PAD, H);
+        ctx.fillRect(W - WALL_PAD, 0, WALL_PAD, H);
+        ctx.strokeRect(WALL_PAD, WALL_PAD, W - WALL_PAD * 2, H - WALL_PAD * 2);
+
+        // Ball Ghost Trail
+        for (let i = 0; i < ball.trail.length; i++) {
+          const t = ball.trail[i];
+          const alpha = (i / ball.trail.length) * 0.28;
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.5 * (i / ball.trail.length)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Aim Slingshot Preview
+        if (drag.active && phase === 'AIMING') {
+          const dx = drag.startX - drag.currX;
+          const dy = drag.startY - drag.currY;
+          const dist = Math.hypot(dx, dy);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(drag.startX, drag.startY, 22, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (dist >= 10) {
+            const clamped = Math.min(dist, 140);
+            const ratio = clamped / 140;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const lineLen = 35 + ratio * 150;
+
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = ratio > 0.8 ? '#FF3B30' : '#FAF8F5';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ball.x, ball.y);
+            ctx.lineTo(ball.x + nx * lineLen, ball.y + ny * lineLen);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Golf Ball
+        if (phase !== 'SUNK') {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.arc(ball.x + 2, ball.y + 3, BALL_R, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Editor Drag Preview
+        if (editorMode && editorDragStart && editorDragCurr) {
+          const x = Math.min(editorDragStart.x, editorDragCurr.x);
+          const y = Math.min(editorDragStart.y, editorDragCurr.y);
+          const w = Math.abs(editorDragCurr.x - editorDragStart.x);
+          const h = Math.abs(editorDragCurr.y - editorDragStart.y);
+          ctx.strokeStyle = '#FF3B30';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(x, y, w, h);
+          ctx.setLineDash([]);
+        }
+
+        // Confetti Particles
+        for (const p of particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function openSeedModal() {
+        document.getElementById('seed-stats-text').textContent =
+          `Cleared: ${stats.cleared} holes • Par streak: ${stats.streak} (Best: ${stats.bestStreak})`;
+        document.getElementById('seed-input').value = holeData.seed || '';
+        document.getElementById('screen-seed').classList.remove('hidden');
+      }
+
+      // UI Button Wiring
+      document.getElementById('btn-play').onclick = () => {
+        ensureAudio();
+        document.getElementById('screen-start').classList.add('hidden');
+        phase = 'AIMING';
+        loadHoleData(1, FIRST_HOLE);
+      };
+
+      document.getElementById('btn-start-random').onclick = () => {
+        ensureAudio();
+        document.getElementById('screen-start').classList.add('hidden');
+        phase = 'AIMING';
+        startRandomHole(1, createFreshRandomSeed());
+      };
+
+      hudHole.onclick = openSeedModal;
+      document.getElementById('btn-close-seed').onclick = () => {
+        document.getElementById('screen-seed').classList.add('hidden');
+      };
+
+      document.getElementById('btn-roll-random').onclick = () => {
+        document.getElementById('screen-seed').classList.add('hidden');
+        phase = 'AIMING';
+        startRandomHole(holeNumber + 1, createFreshRandomSeed());
+        showToast(`NEW SEED #${holeData.seed}`);
+      };
+
+      document.getElementById('btn-load-seed').onclick = () => {
+        const raw = document.getElementById('seed-input').value.trim();
+        if (!raw) return;
+        const parsedSeed = /^\d+$/.test(raw) ? parseInt(raw, 10) : hashSeed(raw);
+        document.getElementById('screen-seed').classList.add('hidden');
+        phase = 'AIMING';
+        startRandomHole(holeNumber, parsedSeed);
+        showToast(`LOADED SEED ${parsedSeed}`);
+      };
+
+      document.getElementById('btn-copy-seed').onclick = () => {
+        const currentSeed = String(holeData.seed || '');
+        navigator.clipboard?.writeText(currentSeed);
+        showToast(`COPIED SEED ${currentSeed}`);
+      };
+
+      document.getElementById('btn-random-hole').onclick = () => {
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-hole-done').classList.add('hidden');
+        phase = 'AIMING';
+        startRandomHole(holeNumber + 1, createFreshRandomSeed());
+        showToast('RANDOMIZED HOLE!');
+      };
+
+      document.getElementById('btn-next-hole').onclick = () => {
+        document.getElementById('screen-hole-done').classList.add('hidden');
+        phase = 'AIMING';
+        startRandomHole(holeNumber + 1, createFreshRandomSeed());
+      };
+
+      document.getElementById('btn-replay-hole').onclick = () => {
+        document.getElementById('screen-hole-done').classList.add('hidden');
+        phase = 'AIMING';
+        loadHoleData(holeNumber, holeData);
+      };
+
+      document.getElementById('btn-reset').onclick = () => {
+        phase = 'AIMING';
+        loadHoleData(holeNumber, holeData);
+      };
+
+      document.getElementById('btn-sound').onclick = (e) => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+      };
+
+      // Editor Toggle & Tools
+      const editToggleBtn = document.getElementById('btn-edit-toggle');
+      const editorBar = document.getElementById('editor-bar');
+
+      editToggleBtn.onclick = () => {
+        editorMode = !editorMode;
+        editToggleBtn.classList.toggle('active', editorMode);
+        editorBar.classList.toggle('active', editorMode);
+        if (editorMode) {
+          document.getElementById('screen-start').classList.add('hidden');
+          phase = 'AIMING';
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.x = holeData.ballStart.x;
+          ball.y = holeData.ballStart.y;
+          footerHint.textContent = 'EDITOR: Drag to draw or move Tee/Cup';
+        } else {
+          footerHint.textContent = 'Drag anywhere to aim • Release to putt';
+        }
+      };
+
+      document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          editorTool = btn.dataset.tool;
+        };
+      });
+
+      document.getElementById('btn-par-minus').onclick = () => {
+        holeData.par = Math.max(1, holeData.par - 1);
+        hudPar.textContent = `Par ${holeData.par}`;
+        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
+      };
+
+      document.getElementById('btn-par-plus').onclick = () => {
+        holeData.par = Math.min(9, holeData.par + 1);
+        hudPar.textContent = `Par ${holeData.par}`;
+        document.getElementById('editor-par-lbl').textContent = `Par: ${holeData.par}`;
+      };
+
+      document.getElementById('btn-clear-objs').onclick = () => {
+        holeData.walls = [];
+        holeData.sandTraps = [];
+        holeData.waterHazards = [];
+        holeData.boosts = [];
+        holeData.movers = [];
+      };
+
+      document.getElementById('btn-open-json').onclick = () => {
+        document.getElementById('json-textarea').value = JSON.stringify(holeData, null, 2);
+        document.getElementById('screen-json').classList.remove('hidden');
+      };
+
+      document.getElementById('btn-copy-json').onclick = () => {
+        const ta = document.getElementById('json-textarea');
+        ta.select();
+        navigator.clipboard?.writeText(ta.value);
+        showToast('COPIED JSON!');
+      };
+
+      document.getElementById('btn-apply-json').onclick = () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('json-textarea').value);
+          if (parsed && parsed.ballStart && parsed.holePos) {
+            loadHoleData(holeNumber, parsed);
+            document.getElementById('screen-json').classList.add('hidden');
+            showToast('CUSTOM HOLE LOADED!');
+          }
+        } catch (err) {
+          showToast('INVALID JSON');
+        }
+      };
+
+      document.getElementById('btn-close-json').onclick = () => {
+        document.getElementById('screen-json').classList.add('hidden');
+      };
+
+      loadHoleData(1, FIRST_HOLE);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
