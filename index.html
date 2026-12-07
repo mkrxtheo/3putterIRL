@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Puttly" />
-  <title>Puttly — Unlimited Pocket Mini Golf</title>
+  <meta name="apple-mobile-web-app-title" content="3putter" />
+  <title>3putter — Unlimited Pocket Mini Golf</title>
   <style>
     :root {
       --bg: #FAF8F5;
@@ -421,7 +421,7 @@
 <body>
   <div id="app">
     <header>
-      <div class="brand"><span class="brand-dot"></span> PUTTLY</div>
+      <div class="brand"><span class="brand-dot"></span> 3putter</div>
       <div class="hud-pills">
         <div class="pill clickable" id="hud-hole" title="Randomize or Jump to Seed">Hole #1 ∞</div>
         <div class="pill" id="hud-par">Par 2</div>
@@ -438,7 +438,7 @@
       <!-- Start Screen -->
       <div class="overlay" id="screen-start">
         <div class="card">
-          <h1>PUTTLY</h1>
+          <h1>3putter</h1>
           <p>Unlimited Randomized Mini Golf.<br/>Every hole can be generated fresh or replayed by seed.</p>
           <button class="btn-primary" id="btn-play">TEE OFF (HOLE #1)</button>
           <button class="btn-secondary" id="btn-start-random">NEW RANDOM HOLE</button>
@@ -807,13 +807,13 @@
       // Stats in localStorage
       let stats = { cleared: 0, streak: 0, bestStreak: 0 };
       try {
-        const parsedStats = JSON.parse(localStorage.getItem('puttly_endless_stats_v1') || 'null');
+        const parsedStats = JSON.parse(localStorage.getItem('3putter_endless_stats_v1') || 'null');
         if (parsedStats) stats = { ...stats, ...parsedStats };
       } catch (e) {}
 
       function persistStats() {
         try {
-          localStorage.setItem('puttly_endless_stats_v1', JSON.stringify(stats));
+          localStorage.setItem('3putter_endless_stats_v1', JSON.stringify(stats));
         } catch (e) {}
       }
 
