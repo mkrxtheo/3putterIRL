@@ -155,26 +155,6 @@
       gap: 6px;
     }
 
-    .diff-badge {
-      padding: 1px 6px;
-      border-radius: 999px;
-      font-size: 9px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      border: 1.5px solid var(--ink);
-    }
-
-    .diff-badge.medium {
-      background: #FFD60A;
-      color: var(--ink);
-    }
-
-    .diff-badge.hard {
-      background: var(--accent);
-      color: #FFF;
-    }
-
     /* Toast Feedback */
     #toast {
       position: absolute;
@@ -367,7 +347,7 @@
       <div class="overlay" id="screen-start">
         <div class="card">
           <h1>3PUTTER</h1>
-          <p>Blind reads & bad lies, sink it in 3 putts to stay alive.</p>
+          <p>Blind reads, bad lies, sink it in 3 putts to stay alive.</p>
           <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr); margin-top: 4px;">
             <div class="stat-box">
               <div class="val" id="start-best">0</div>
@@ -511,7 +491,7 @@
       const NOUNS = [
         "Dogleg", "Ridge", "Basin", "Crossing", "Chute", "Bend", "Lagoon", "Links",
         "Pinch", "Approach", "Hollow", "Spire", "Rapids", "Overlook", "Switchback", "Green",
-        "Causeway", "Sluice", "Gulch", "Terrace", "Crucible", "Bastion", "Channel", " Weir",
+        "Causeway", "Sluice", "Gulch", "Terrace", "Crucible", "Bastion", "Channel", "Weir",
         "Switch", "Fork", "Trough", "Bank", "Spillway", "Ledge"
       ];
       const TAGS = [
@@ -891,8 +871,7 @@
         if (phase !== 'START') phase = 'AIMING';
 
         hudPutts.textContent = `0 / ${MAX_PUTTS}`;
-        const diffClass = (holeData.difficulty || 'MEDIUM').toLowerCase();
-        holeBanner.innerHTML = `<span class="diff-badge ${diffClass}">${holeData.difficulty || 'MEDIUM'}</span><span>${holeData.name}</span>`;
+        holeBanner.textContent = holeData.name;
         updateScoreHud();
       }
 
