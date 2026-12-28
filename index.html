@@ -504,12 +504,41 @@
 
       const ADJECTIVES = [
         "Razor", "Crooked", "Sunken", "Treacherous", "Brutal", "Twisted", "Narrow",
-        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer", "Gauntlet"
+        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer",
+        "Gauntlet", "Cobalt", "Ironclad", "Fractured", "Slipstream", "Hollowed", "Obsidian",
+        "Pendulum", "Shattered", "Viper", "Quicksand", "Tidal", "Deadeye", "Mirage", "Cinder"
       ];
       const NOUNS = [
         "Dogleg", "Ridge", "Basin", "Crossing", "Chute", "Bend", "Lagoon", "Links",
-        "Pinch", "Approach", "Hollow", "Spire", "Rapids", "Overlook", "Switchback", "Green"
+        "Pinch", "Approach", "Hollow", "Spire", "Rapids", "Overlook", "Switchback", "Green",
+        "Causeway", "Sluice", "Gulch", "Terrace", "Crucible", "Bastion", "Channel", " Weir",
+        "Switch", "Fork", "Trough", "Bank", "Spillway", "Ledge"
       ];
+      const TAGS = [
+        "MK II", "North", "South", "East", "West", "Zero", "Prime", "Apex", "Rift", "Cut"
+      ];
+      const usedHoleNames = new Set();
+
+      function pickUniqueHoleName() {
+        const poolSize = ADJECTIVES.length * NOUNS.length;
+        if (usedHoleNames.size >= poolSize) {
+          usedHoleNames.clear();
+        }
+        for (let i = 0; i < 80; i++) {
+          const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+          const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)].trim();
+          const candidate = Math.random() < 0.18
+            ? `${adj} ${noun} ${TAGS[Math.floor(Math.random() * TAGS.length)]}`
+            : `${adj} ${noun}`;
+          if (!usedHoleNames.has(candidate)) {
+            usedHoleNames.add(candidate);
+            return candidate;
+          }
+        }
+        const fallback = `${ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)]} ${NOUNS[Math.floor(Math.random() * NOUNS.length)].trim()} #${Math.floor(10 + Math.random() * 89)}`;
+        usedHoleNames.add(fallback);
+        return fallback;
+      }
 
       function rectsOverlap(a, b, pad = 10) {
         return !(
@@ -520,18 +549,20 @@
         );
       }
 
-      function isReachableGrid(ballStart, holePos, walls, waterHazards) {
+      function isReachableGrid(ballStart, holePos, walls, waterHazards, minClearance = BALL_R + 4) {
         const step = 18;
         const cols = Math.floor((W - WALL_PAD * 2) / step);
         const rows = Math.floor((H - WALL_PAD * 2) / step);
         const blockers = [...walls, ...waterHazards];
-        const pad = BALL_R + 4;
 
         const blocked = (gx, gy) => {
           const x = WALL_PAD + (gx + 0.5) * step;
           const y = WALL_PAD + (gy + 0.5) * step;
           return blockers.some(r =>
-            x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad
+            x > r.x - minClearance &&
+            x < r.x + r.w + minClearance &&
+            y > r.y - minClearance &&
+            y < r.y + r.h + minClearance
           );
         };
 
@@ -563,18 +594,17 @@
         return false;
       }
 
-      // Randomized MEDIUM / HARD hole generator with archetype mixing & BFS reachability
+      // Randomized MEDIUM / HARD hole generator with geometry-based difficulty & swept mover checks
       function generateRandomHole(streak = 0) {
-        const hardBias = Math.min(0.8, 0.45 + streak * 0.05);
-        const difficulty = Math.random() < hardBias ? 'HARD' : 'MEDIUM';
+        const difficulty = streak >= 5
+          ? 'HARD'
+          : (Math.random() < Math.min(0.75, 0.45 + streak * 0.06) ? 'HARD' : 'MEDIUM');
         const isHard = difficulty === 'HARD';
-        const archetypes = ['baffles', 'pillars', 'chute', 'gauntlet'];
+        const archetypes = isHard ? ['chute', 'gauntlet', 'pillars', 'baffles'] : ['baffles', 'pillars', 'gauntlet'];
 
-        for (let attempt = 0; attempt < 60; attempt++) {
+        for (let attempt = 0; attempt < 70; attempt++) {
           const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
-          const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-          const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
-          const name = `${adj} ${noun}`;
+          const name = pickUniqueHoleName();
 
           const mode = Math.floor(Math.random() * 3); // 0: L->R, 1: R->L, 2: wrap
           const ballStart = {
@@ -591,8 +621,8 @@
           };
 
           const placed = [
-            { x: ballStart.x - 40, y: ballStart.y - 40, w: 80, h: 80 },
-            { x: holePos.x - 42, y: holePos.y - 42, w: 84, h: 84 }
+            { x: ballStart.x - 42, y: ballStart.y - 42, w: 84, h: 84 },
+            { x: holePos.x - 44, y: holePos.y - 44, w: 88, h: 88 }
           ];
 
           const walls = [];
@@ -610,86 +640,88 @@
             return false;
           };
 
-          if (archetype === 'pillars') {
+          if (archetype === 'chute') {
+            const splitX = Math.round(W * (isHard ? 0.42 + Math.random() * 0.16 : 0.34 + Math.random() * 0.32));
+            addRect(walls, { x: splitX, y: 185, w: 18, h: isHard ? 285 : 195 }, isHard ? 12 : 22);
+            const sideWalls = isHard ? 2 : 1;
+            for (let i = 0; i < sideWalls; i++) {
+              const onLeft = i === 0 ? Math.random() < 0.5 : splitX > W / 2;
+              const w = Math.round((isHard ? 115 : 85) + Math.random() * 55);
+              addRect(walls, {
+                x: onLeft ? WALL_PAD : W - WALL_PAD - w,
+                y: Math.round(220 + i * 165),
+                w,
+                h: 18
+              }, isHard ? 12 : 20);
+            }
+          } else if (archetype === 'pillars') {
             const count = isHard ? 4 : 3;
             for (let i = 0; i < count; i++) {
-              const size = isHard ? 34 + Math.random() * 24 : 28 + Math.random() * 18;
+              const size = isHard ? 36 + Math.random() * 24 : 26 + Math.random() * 14;
               addRect(walls, {
                 x: Math.round(WALL_PAD + 24 + Math.random() * (W - WALL_PAD * 2 - size - 48)),
                 y: Math.round(175 + Math.random() * 310),
                 w: Math.round(size),
-                h: Math.round(size * (Math.random() < 0.35 ? 1.8 : 1))
-              }, 18);
-            }
-          } else if (archetype === 'chute') {
-            const splitX = Math.round(W * (0.36 + Math.random() * 0.28));
-            addRect(walls, { x: splitX, y: 190, w: 18, h: isHard ? 270 : 210 }, 16);
-            const sideWalls = isHard ? 2 : 1;
-            for (let i = 0; i < sideWalls; i++) {
-              const onLeft = i === 0 ? Math.random() < 0.5 : splitX > W / 2;
-              const w = Math.round(95 + Math.random() * 65);
-              addRect(walls, {
-                x: onLeft ? WALL_PAD : W - WALL_PAD - w,
-                y: Math.round(230 + i * 150),
-                w,
-                h: 18
-              }, 14);
+                h: Math.round(size * (Math.random() < 0.35 ? 1.7 : 1))
+              }, isHard ? 14 : 24);
             }
           } else {
-            const count = isHard ? 3 + (Math.random() < 0.4 ? 1 : 0) : 2 + (Math.random() < 0.4 ? 1 : 0);
+            const count = isHard ? 3 + (Math.random() < 0.45 ? 1 : 0) : 2;
             for (let i = 0; i < count; i++) {
-              const y = Math.round(175 + i * (410 / count) + (Math.random() - 0.5) * 32);
-              const w = Math.round((isHard ? 135 : 105) + Math.random() * 90);
+              const y = Math.round(175 + i * (405 / count) + (Math.random() - 0.5) * 30);
+              const w = Math.round((isHard ? 155 : 100) + Math.random() * (isHard ? 85 : 65));
               const anchor = Math.random();
               const x = anchor < 0.45
                 ? WALL_PAD
                 : anchor < 0.9
                   ? W - WALL_PAD - w
                   : Math.round(WALL_PAD + 20 + Math.random() * (W - WALL_PAD * 2 - w - 40));
-              addRect(walls, { x, y, w, h: 18 }, 14);
+              addRect(walls, { x, y, w, h: 18 }, isHard ? 12 : 22);
             }
           }
 
-          // Water hazards
-          const waterCount = isHard ? 2 : 1;
+          // Water hazards: MEDIUM capped at 1; HARD allows 2
+          const waterCount = isHard ? (Math.random() < 0.78 ? 2 : 1) : 1;
           for (let i = 0; i < waterCount; i++) {
-            const w = Math.round((isHard ? 68 : 56) + Math.random() * 44);
-            const h = Math.round((isHard ? 48 : 40) + Math.random() * 32);
+            const w = Math.round((isHard ? 74 : 54) + Math.random() * (isHard ? 44 : 28));
+            const h = Math.round((isHard ? 54 : 38) + Math.random() * (isHard ? 32 : 22));
             addRect(waterHazards, {
               x: Math.round(WALL_PAD + 14 + Math.random() * (W - WALL_PAD * 2 - w - 28)),
-              y: Math.round(165 + Math.random() * 320),
+              y: Math.round(170 + i * 145 + Math.random() * 90),
               w,
               h
-            }, 14);
+            }, isHard ? 12 : 22);
           }
 
           // Sand bunkers
           const sandCount = isHard ? 3 : 2;
           for (let i = 0; i < sandCount; i++) {
-            const w = Math.round(60 + Math.random() * 58);
-            const h = Math.round(48 + Math.random() * 48);
+            const w = Math.round((isHard ? 66 : 56) + Math.random() * 48);
+            const h = Math.round((isHard ? 54 : 44) + Math.random() * 40);
             addRect(sandTraps, {
               x: Math.round(WALL_PAD + 10 + Math.random() * (W - WALL_PAD * 2 - w - 20)),
-              y: Math.round(155 + Math.random() * 355),
+              y: Math.round(160 + Math.random() * 345),
               w,
               h
             }, 10);
           }
 
-          // Moving obstacles (horizontal or vertical)
+          // Moving obstacles with swept bounding-box clearance check
           const moverCount = isHard ? 2 : 1;
           for (let i = 0; i < moverCount; i++) {
-            const vertical = archetype === 'gauntlet' && Math.random() < 0.45;
-            const y = Math.round(195 + i * 155 + (Math.random() - 0.5) * 28);
-            const w = vertical ? 18 : Math.round((isHard ? 88 : 74) + Math.random() * 32);
-            const h = vertical ? Math.round(78 + Math.random() * 28) : 16;
+            const vertical = archetype === 'gauntlet' && Math.random() < 0.5;
+            const w = vertical ? 18 : Math.round((isHard ? 92 : 72) + Math.random() * 28);
+            const h = vertical ? Math.round((isHard ? 82 : 68) + Math.random() * 24) : 16;
             const minX = WALL_PAD + 14;
-            const maxX = Math.max(minX + 10, W - WALL_PAD - w - 14);
+            const maxX = Math.max(minX + 12, W - WALL_PAD - w - 14);
             const minY = WALL_PAD + 135;
-            const maxY = Math.max(minY + 10, H - WALL_PAD - h - 155);
+            const maxY = Math.max(minY + 12, H - WALL_PAD - h - 155);
+            const fixedX = Math.round(minX + Math.random() * (maxX - minX));
+            const fixedY = Math.round(minY + Math.random() * (maxY - minY));
+
             const rect = {
-              x: Math.round(minX + Math.random() * (maxX - minX)),
-              y: vertical ? Math.round(minY + Math.random() * (maxY - minY)) : y,
+              x: vertical ? fixedX : Math.round(minX + Math.random() * (maxX - minX)),
+              y: vertical ? Math.round(minY + Math.random() * (maxY - minY)) : fixedY,
               w,
               h,
               axis: vertical ? 'y' : 'x',
@@ -697,52 +729,76 @@
               maxX,
               minY,
               maxY,
-              speed: (isHard ? 120 : 80) + Math.random() * (isHard ? 95 : 55),
+              speed: (isHard ? 125 : 78) + Math.random() * (isHard ? 95 : 48),
               dir: Math.random() < 0.5 ? -1 : 1
             };
-            if (vertical || !placed.some(p => rectsOverlap({ x: WALL_PAD, y: y - 14, w: W - WALL_PAD * 2, h: h + 28 }, p, 6))) {
+
+            const sweptBox = vertical
+              ? { x: rect.x, y: minY, w: rect.w, h: (maxY + rect.h) - minY }
+              : { x: minX, y: rect.y, w: (maxX + rect.w) - minX, h: rect.h };
+
+            if (!placed.some(p => rectsOverlap(sweptBox, p, 8))) {
               movers.push(rect);
+              placed.push(sweptBox);
             }
           }
 
           // Boost strips
-          if (Math.random() < (isHard ? 0.55 : 0.45)) {
+          if (Math.random() < (isHard ? 0.5 : 0.4)) {
             const horiz = Math.random() < 0.5;
             const w = horiz ? 78 : 42;
             const h = horiz ? 42 : 76;
             const x = Math.round(WALL_PAD + 18 + Math.random() * (W - WALL_PAD * 2 - w - 36));
             const y = Math.round(185 + Math.random() * 285);
-            const pwr = isHard ? 560 : 430;
+            const pwr = isHard ? 560 : 420;
             addRect(boosts, {
               x, y, w, h,
-              vx: horiz ? (x < W / 2 ? pwr : -pwr) : (Math.random() - 0.5) * 220,
+              vx: horiz ? (x < W / 2 ? pwr : -pwr) : (Math.random() - 0.5) * 200,
               vy: horiz ? -140 : -pwr
-            }, 12);
+            }, 14);
           }
 
-          if (isReachableGrid(ballStart, holePos, walls, waterHazards)) {
+          const minClearance = isHard ? BALL_R + 3 : BALL_R + 14;
+          if (isReachableGrid(ballStart, holePos, walls, waterHazards, minClearance)) {
             return { name, difficulty, ballStart, holePos, walls, sandTraps, waterHazards, boosts, movers };
           }
         }
 
-        // Fallback guaranteed Medium/Hard hole
+        // Fallback guaranteed Medium/Hard hole with unique name
+        const fallbackName = pickUniqueHoleName();
+        if (isHard) {
+          return {
+            name: fallbackName,
+            difficulty: 'HARD',
+            ballStart: { x: 74, y: 565 },
+            holePos: { x: 316, y: 106 },
+            walls: [
+              { x: 185, y: 185, w: 18, h: 285 },
+              { x: 18, y: 390, w: 130, h: 18 }
+            ],
+            sandTraps: [{ x: 245, y: 465, w: 92, h: 74 }],
+            waterHazards: [
+              { x: 56, y: 270, w: 84, h: 56 },
+              { x: 248, y: 260, w: 86, h: 58 }
+            ],
+            boosts: [],
+            movers: []
+          };
+        }
+
         return {
-          name: `${ADJECTIVES[0]} ${NOUNS[0]}`,
-          difficulty: isHard ? 'HARD' : 'MEDIUM',
-          ballStart: { x: 76, y: 565 },
-          holePos: { x: 314, y: 108 },
+          name: fallbackName,
+          difficulty: 'MEDIUM',
+          ballStart: { x: 78, y: 565 },
+          holePos: { x: 312, y: 108 },
           walls: [
-            { x: 18, y: 405, w: isHard ? 240 : 185, h: 18 },
-            { x: isHard ? 132 : 187, y: 245, w: isHard ? 240 : 185, h: 18 }
+            { x: 18, y: 410, w: 165, h: 18 },
+            { x: 207, y: 245, w: 165, h: 18 }
           ],
-          sandTraps: [{ x: 245, y: 460, w: 92, h: 74 }],
-          waterHazards: [{ x: 145, y: 315, w: 88, h: 58 }],
+          sandTraps: [{ x: 248, y: 465, w: 86, h: 68 }],
+          waterHazards: [{ x: 148, y: 320, w: 78, h: 52 }],
           boosts: [],
-          movers: [{
-            x: 110, y: 165, w: 96, h: 16, axis: 'x',
-            minX: 34, maxX: 260, minY: 140, maxY: 420,
-            speed: isHard ? 155 : 95, dir: 1
-          }]
+          movers: []
         };
       }
 
