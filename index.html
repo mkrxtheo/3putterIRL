@@ -504,4 +504,920 @@
 
       const ADJECTIVES = [
         "Razor", "Crooked", "Sunken", "Treacherous", "Brutal", "Twisted", "Narrow",
-        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "
+        "Blind", "Canyon", "Switchback", "Gale", "Bramble", "Vortex", "Chasm", "Pincer", "Gauntlet"
+      ];
+      const NOUNS = [
+        "Dogleg", "Ridge", "Basin", "Crossing", "Chute", "Bend", "Lagoon", "Links",
+        "Pinch", "Approach", "Hollow", "Spire", "Rapids", "Overlook", "Switchback", "Green"
+      ];
+
+      function rectsOverlap(a, b, pad = 10) {
+        return !(
+          a.x + a.w + pad < b.x ||
+          a.x - pad > b.x + b.w ||
+          a.y + a.h + pad < b.y ||
+          a.y - pad > b.y + b.h
+        );
+      }
+
+      function isReachableGrid(ballStart, holePos, walls, waterHazards) {
+        const step = 18;
+        const cols = Math.floor((W - WALL_PAD * 2) / step);
+        const rows = Math.floor((H - WALL_PAD * 2) / step);
+        const blockers = [...walls, ...waterHazards];
+        const pad = BALL_R + 4;
+
+        const blocked = (gx, gy) => {
+          const x = WALL_PAD + (gx + 0.5) * step;
+          const y = WALL_PAD + (gy + 0.5) * step;
+          return blockers.some(r =>
+            x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad
+          );
+        };
+
+        const toCell = (pt) => ({
+          c: Math.max(0, Math.min(cols - 1, Math.floor((pt.x - WALL_PAD) / step))),
+          r: Math.max(0, Math.min(rows - 1, Math.floor((pt.y - WALL_PAD) / step)))
+        });
+
+        const start = toCell(ballStart);
+        const goal = toCell(holePos);
+        const seen = new Uint8Array(cols * rows);
+        const queue = [start];
+        seen[start.r * cols + start.c] = 1;
+
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+        while (queue.length) {
+          const { c, r } = queue.shift();
+          if (Math.abs(c - goal.c) <= 1 && Math.abs(r - goal.r) <= 1) return true;
+          for (const [dc, dr] of dirs) {
+            const nc = c + dc;
+            const nr = r + dr;
+            if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
+            const idx = nr * cols + nc;
+            if (seen[idx] || blocked(nc, nr)) continue;
+            seen[idx] = 1;
+            queue.push({ c: nc, r: nr });
+          }
+        }
+        return false;
+      }
+
+      // Randomized MEDIUM / HARD hole generator with archetype mixing & BFS reachability
+      function generateRandomHole(streak = 0) {
+        const hardBias = Math.min(0.8, 0.45 + streak * 0.05);
+        const difficulty = Math.random() < hardBias ? 'HARD' : 'MEDIUM';
+        const isHard = difficulty === 'HARD';
+        const archetypes = ['baffles', 'pillars', 'chute', 'gauntlet'];
+
+        for (let attempt = 0; attempt < 60; attempt++) {
+          const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
+          const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+          const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+          const name = `${adj} ${noun}`;
+
+          const mode = Math.floor(Math.random() * 3); // 0: L->R, 1: R->L, 2: wrap
+          const ballStart = {
+            x: Math.round(mode === 1 ? W - 150 + Math.random() * 95 : 55 + Math.random() * 95),
+            y: Math.round(520 + Math.random() * 82)
+          };
+          const holePos = {
+            x: Math.round(
+              mode === 0 ? W - 155 + Math.random() * 95 :
+              mode === 1 ? 60 + Math.random() * 95 :
+              70 + Math.random() * (W - 140)
+            ),
+            y: Math.round(68 + Math.random() * 85)
+          };
+
+          const placed = [
+            { x: ballStart.x - 40, y: ballStart.y - 40, w: 80, h: 80 },
+            { x: holePos.x - 42, y: holePos.y - 42, w: 84, h: 84 }
+          ];
+
+          const walls = [];
+          const sandTraps = [];
+          const waterHazards = [];
+          const boosts = [];
+          const movers = [];
+
+          const addRect = (arr, rect, pad = 12) => {
+            if (!placed.some(p => rectsOverlap(rect, p, pad))) {
+              arr.push(rect);
+              placed.push(rect);
+              return true;
+            }
+            return false;
+          };
+
+          if (archetype === 'pillars') {
+            const count = isHard ? 4 : 3;
+            for (let i = 0; i < count; i++) {
+              const size = isHard ? 34 + Math.random() * 24 : 28 + Math.random() * 18;
+              addRect(walls, {
+                x: Math.round(WALL_PAD + 24 + Math.random() * (W - WALL_PAD * 2 - size - 48)),
+                y: Math.round(175 + Math.random() * 310),
+                w: Math.round(size),
+                h: Math.round(size * (Math.random() < 0.35 ? 1.8 : 1))
+              }, 18);
+            }
+          } else if (archetype === 'chute') {
+            const splitX = Math.round(W * (0.36 + Math.random() * 0.28));
+            addRect(walls, { x: splitX, y: 190, w: 18, h: isHard ? 270 : 210 }, 16);
+            const sideWalls = isHard ? 2 : 1;
+            for (let i = 0; i < sideWalls; i++) {
+              const onLeft = i === 0 ? Math.random() < 0.5 : splitX > W / 2;
+              const w = Math.round(95 + Math.random() * 65);
+              addRect(walls, {
+                x: onLeft ? WALL_PAD : W - WALL_PAD - w,
+                y: Math.round(230 + i * 150),
+                w,
+                h: 18
+              }, 14);
+            }
+          } else {
+            const count = isHard ? 3 + (Math.random() < 0.4 ? 1 : 0) : 2 + (Math.random() < 0.4 ? 1 : 0);
+            for (let i = 0; i < count; i++) {
+              const y = Math.round(175 + i * (410 / count) + (Math.random() - 0.5) * 32);
+              const w = Math.round((isHard ? 135 : 105) + Math.random() * 90);
+              const anchor = Math.random();
+              const x = anchor < 0.45
+                ? WALL_PAD
+                : anchor < 0.9
+                  ? W - WALL_PAD - w
+                  : Math.round(WALL_PAD + 20 + Math.random() * (W - WALL_PAD * 2 - w - 40));
+              addRect(walls, { x, y, w, h: 18 }, 14);
+            }
+          }
+
+          // Water hazards
+          const waterCount = isHard ? 2 : 1;
+          for (let i = 0; i < waterCount; i++) {
+            const w = Math.round((isHard ? 68 : 56) + Math.random() * 44);
+            const h = Math.round((isHard ? 48 : 40) + Math.random() * 32);
+            addRect(waterHazards, {
+              x: Math.round(WALL_PAD + 14 + Math.random() * (W - WALL_PAD * 2 - w - 28)),
+              y: Math.round(165 + Math.random() * 320),
+              w,
+              h
+            }, 14);
+          }
+
+          // Sand bunkers
+          const sandCount = isHard ? 3 : 2;
+          for (let i = 0; i < sandCount; i++) {
+            const w = Math.round(60 + Math.random() * 58);
+            const h = Math.round(48 + Math.random() * 48);
+            addRect(sandTraps, {
+              x: Math.round(WALL_PAD + 10 + Math.random() * (W - WALL_PAD * 2 - w - 20)),
+              y: Math.round(155 + Math.random() * 355),
+              w,
+              h
+            }, 10);
+          }
+
+          // Moving obstacles (horizontal or vertical)
+          const moverCount = isHard ? 2 : 1;
+          for (let i = 0; i < moverCount; i++) {
+            const vertical = archetype === 'gauntlet' && Math.random() < 0.45;
+            const y = Math.round(195 + i * 155 + (Math.random() - 0.5) * 28);
+            const w = vertical ? 18 : Math.round((isHard ? 88 : 74) + Math.random() * 32);
+            const h = vertical ? Math.round(78 + Math.random() * 28) : 16;
+            const minX = WALL_PAD + 14;
+            const maxX = Math.max(minX + 10, W - WALL_PAD - w - 14);
+            const minY = WALL_PAD + 135;
+            const maxY = Math.max(minY + 10, H - WALL_PAD - h - 155);
+            const rect = {
+              x: Math.round(minX + Math.random() * (maxX - minX)),
+              y: vertical ? Math.round(minY + Math.random() * (maxY - minY)) : y,
+              w,
+              h,
+              axis: vertical ? 'y' : 'x',
+              minX,
+              maxX,
+              minY,
+              maxY,
+              speed: (isHard ? 120 : 80) + Math.random() * (isHard ? 95 : 55),
+              dir: Math.random() < 0.5 ? -1 : 1
+            };
+            if (vertical || !placed.some(p => rectsOverlap({ x: WALL_PAD, y: y - 14, w: W - WALL_PAD * 2, h: h + 28 }, p, 6))) {
+              movers.push(rect);
+            }
+          }
+
+          // Boost strips
+          if (Math.random() < (isHard ? 0.55 : 0.45)) {
+            const horiz = Math.random() < 0.5;
+            const w = horiz ? 78 : 42;
+            const h = horiz ? 42 : 76;
+            const x = Math.round(WALL_PAD + 18 + Math.random() * (W - WALL_PAD * 2 - w - 36));
+            const y = Math.round(185 + Math.random() * 285);
+            const pwr = isHard ? 560 : 430;
+            addRect(boosts, {
+              x, y, w, h,
+              vx: horiz ? (x < W / 2 ? pwr : -pwr) : (Math.random() - 0.5) * 220,
+              vy: horiz ? -140 : -pwr
+            }, 12);
+          }
+
+          if (isReachableGrid(ballStart, holePos, walls, waterHazards)) {
+            return { name, difficulty, ballStart, holePos, walls, sandTraps, waterHazards, boosts, movers };
+          }
+        }
+
+        // Fallback guaranteed Medium/Hard hole
+        return {
+          name: `${ADJECTIVES[0]} ${NOUNS[0]}`,
+          difficulty: isHard ? 'HARD' : 'MEDIUM',
+          ballStart: { x: 76, y: 565 },
+          holePos: { x: 314, y: 108 },
+          walls: [
+            { x: 18, y: 405, w: isHard ? 240 : 185, h: 18 },
+            { x: isHard ? 132 : 187, y: 245, w: isHard ? 240 : 185, h: 18 }
+          ],
+          sandTraps: [{ x: 245, y: 460, w: 92, h: 74 }],
+          waterHazards: [{ x: 145, y: 315, w: 88, h: 58 }],
+          boosts: [],
+          movers: [{
+            x: 110, y: 165, w: 96, h: 16, axis: 'x',
+            minX: 34, maxX: 260, minY: 140, maxY: 420,
+            speed: isHard ? 155 : 95, dir: 1
+          }]
+        };
+      }
+
+      // Browser-only localStorage score tracking
+      const STORAGE_KEY = '3putter_browser_score_v1';
+      let scoreState = { currentStreak: 0, bestStreak: 0, totalSunk: 0 };
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          scoreState = {
+            currentStreak: Number(saved.currentStreak) || 0,
+            bestStreak: Number(saved.bestStreak) || 0,
+            totalSunk: Number(saved.totalSunk) || 0
+          };
+        }
+      } catch (e) {}
+
+      function saveScoreState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(scoreState));
+        } catch (e) {}
+        updateScoreHud();
+      }
+
+      function updateScoreHud() {
+        hudStreak.textContent = `Run: ${scoreState.currentStreak}`;
+        hudBest.textContent = `Best: ${scoreState.bestStreak}`;
+        document.getElementById('start-best').textContent = scoreState.bestStreak;
+        document.getElementById('start-total').textContent = scoreState.totalSunk;
+      }
+
+      // Game State
+      let holeData = generateRandomHole(scoreState.currentStreak);
+      let puttsUsed = 0;
+      let phase = 'START'; // 'START' | 'AIMING' | 'ROLLING' | 'SUNK' | 'BUST'
+
+      const ball = {
+        x: holeData.ballStart.x,
+        y: holeData.ballStart.y,
+        vx: 0,
+        vy: 0,
+        lastSafeX: holeData.ballStart.x,
+        lastSafeY: holeData.ballStart.y,
+        trail: []
+      };
+
+      const drag = {
+        active: false,
+        startX: 0,
+        startY: 0,
+        currX: 0,
+        currY: 0
+      };
+
+      let particles = [];
+      let shakeTime = 0;
+
+      // DOM Elements
+      const hudStreak = document.getElementById('hud-streak');
+      const hudBest = document.getElementById('hud-best');
+      const hudPutts = document.getElementById('hud-putts');
+      const holeBanner = document.getElementById('hole-banner');
+      const toastEl = document.getElementById('toast');
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastEl._t);
+        toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 1400);
+      }
+
+      function hideModals() {
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-hole-done').classList.add('hidden');
+        document.getElementById('screen-bust').classList.add('hidden');
+      }
+
+      function loadHoleConfig(nextData) {
+        holeData = nextData;
+        puttsUsed = 0;
+        ball.x = holeData.ballStart.x;
+        ball.y = holeData.ballStart.y;
+        ball.lastSafeX = ball.x;
+        ball.lastSafeY = ball.y;
+        ball.vx = 0;
+        ball.vy = 0;
+        ball.trail = [];
+        particles = [];
+        drag.active = false;
+        if (phase !== 'START') phase = 'AIMING';
+
+        hudPutts.textContent = `0 / ${MAX_PUTTS}`;
+        const diffClass = (holeData.difficulty || 'MEDIUM').toLowerCase();
+        holeBanner.innerHTML = `<span class="diff-badge ${diffClass}">${holeData.difficulty || 'MEDIUM'}</span><span>${holeData.name}</span>`;
+        updateScoreHud();
+      }
+
+      function startFreshRandomHole() {
+        loadHoleConfig(generateRandomHole(scoreState.currentStreak));
+      }
+
+      // Responsive Canvas Scaling
+      function resizeCanvas() {
+        const wrap = document.getElementById('canvas-wrap');
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function clientToLogical(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * W,
+          y: ((clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      // Pointer Events
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        if (phase !== 'AIMING' || puttsUsed >= MAX_PUTTS) return;
+        const pt = clientToLogical(e.clientX, e.clientY);
+        drag.active = true;
+        drag.startX = pt.x;
+        drag.startY = pt.y;
+        drag.currX = pt.x;
+        drag.currY = pt.y;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag.active) return;
+        const pt = clientToLogical(e.clientX, e.clientY);
+        drag.currX = pt.x;
+        drag.currY = pt.y;
+      });
+
+      canvas.addEventListener('pointercancel', () => {
+        drag.active = false;
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (!drag.active) return;
+        drag.active = false;
+
+        const dx = drag.startX - drag.currX;
+        const dy = drag.startY - drag.currY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) return;
+
+        const maxPull = 140;
+        const clamped = Math.min(dist, maxPull);
+        const powerRatio = clamped / maxPull;
+        const maxSpeed = 900;
+        const speed = powerRatio * maxSpeed;
+
+        ball.lastSafeX = ball.x;
+        ball.lastSafeY = ball.y;
+        ball.vx = (dx / dist) * speed;
+        ball.vy = (dy / dist) * speed;
+        ball.trail = [];
+
+        puttsUsed++;
+        hudPutts.textContent = `${puttsUsed} / ${MAX_PUTTS}`;
+        phase = 'ROLLING';
+        sfx.putt(powerRatio);
+      });
+
+      // Collision Helper: Circle vs AABB
+      function resolveCircleAABB(b, rect, restitution = 0.8) {
+        const closestX = Math.max(rect.x, Math.min(b.x, rect.x + rect.w));
+        const closestY = Math.max(rect.y, Math.min(b.y, rect.y + rect.h));
+        const dx = b.x - closestX;
+        const dy = b.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < BALL_R * BALL_R) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = BALL_R - dist;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn < 0) {
+            b.vx -= (1 + restitution) * vn * nx;
+            b.vy -= (1 + restitution) * vn * ny;
+            const impactSpeed = Math.abs(vn);
+            if (impactSpeed > 45) {
+              sfx.wall(impactSpeed);
+              if (impactSpeed > 340) shakeTime = 0.08;
+            }
+          }
+        }
+      }
+
+      function spawnConfetti(x, y, colors = ['#FF3B30', '#FAF8F5', '#FFD60A', '#34C759']) {
+        for (let i = 0; i < 34; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 240;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 60,
+            color: colors[i % colors.length],
+            size: 4 + Math.random() * 4,
+            life: 0.75 + Math.random() * 0.45
+          });
+        }
+      }
+
+      // Physics Step
+      let lastTime = performance.now();
+      let animClock = 0;
+
+      function update(dt) {
+        animClock += dt;
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+        for (const m of holeData.movers) {
+          if (m.axis === 'y') {
+            m.y += m.speed * m.dir * dt;
+            if (m.y <= m.minY) { m.y = m.minY; m.dir = 1; }
+            else if (m.y >= m.maxY) { m.y = m.maxY; m.dir = -1; }
+          } else {
+            m.x += m.speed * m.dir * dt;
+            if (m.x <= m.minX) { m.x = m.minX; m.dir = 1; }
+            else if (m.x >= m.maxX) { m.x = m.maxX; m.dir = -1; }
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (phase !== 'ROLLING') return;
+
+        const subSteps = 6;
+        const subDt = dt / subSteps;
+
+        for (let s = 0; s < subSteps; s++) {
+          ball.x += ball.vx * subDt;
+          ball.y += ball.vy * subDt;
+
+          // Outer Border Bounce
+          if (ball.x - BALL_R < WALL_PAD) {
+            ball.x = WALL_PAD + BALL_R;
+            ball.vx = Math.abs(ball.vx) * 0.82;
+            sfx.wall(Math.abs(ball.vx));
+          } else if (ball.x + BALL_R > W - WALL_PAD) {
+            ball.x = W - WALL_PAD - BALL_R;
+            ball.vx = -Math.abs(ball.vx) * 0.82;
+            sfx.wall(Math.abs(ball.vx));
+          }
+
+          if (ball.y - BALL_R < WALL_PAD) {
+            ball.y = WALL_PAD + BALL_R;
+            ball.vy = Math.abs(ball.vy) * 0.82;
+            sfx.wall(Math.abs(ball.vy));
+          } else if (ball.y + BALL_R > H - WALL_PAD) {
+            ball.y = H - WALL_PAD - BALL_R;
+            ball.vy = -Math.abs(ball.vy) * 0.82;
+            sfx.wall(Math.abs(ball.vy));
+          }
+
+          // Static Walls & Movers
+          for (const w of holeData.walls) resolveCircleAABB(ball, w, 0.82);
+          for (const m of holeData.movers) resolveCircleAABB(ball, m, 0.9);
+
+          // Boost Strips
+          for (const b of holeData.boosts) {
+            if (ball.x > b.x && ball.x < b.x + b.w && ball.y > b.y && ball.y < b.y + b.h) {
+              ball.vx += (b.vx || 0) * subDt * 6;
+              ball.vy += (b.vy || -520) * subDt * 6;
+              if (Math.random() < 0.08) sfx.boost();
+            }
+          }
+
+          // Water Hazards
+          for (const wh of holeData.waterHazards) {
+            if (ball.x > wh.x && ball.x < wh.x + wh.w && ball.y > wh.y && ball.y < wh.y + wh.h) {
+              sfx.water();
+              spawnConfetti(ball.x, ball.y, ['#2563EB', '#93C5FD', '#FFFFFF']);
+              ball.x = ball.lastSafeX;
+              ball.y = ball.lastSafeY;
+              ball.vx = 0;
+              ball.vy = 0;
+              ball.trail = [];
+              if (puttsUsed >= MAX_PUTTS) {
+                onOutOfPutts();
+                return;
+              }
+              phase = 'AIMING';
+              showToast(`WATER! ${MAX_PUTTS - puttsUsed} PUTT${MAX_PUTTS - puttsUsed === 1 ? '' : 'S'} LEFT`);
+              return;
+            }
+          }
+
+          // Friction (Turf vs Sand)
+          let inSand = false;
+          for (const st of holeData.sandTraps) {
+            if (ball.x > st.x && ball.x < st.x + st.w && ball.y > st.y && ball.y < st.y + st.h) {
+              inSand = true;
+              break;
+            }
+          }
+
+          const dragFactor = inSand ? Math.pow(0.012, subDt) : Math.pow(0.33, subDt);
+          ball.vx *= dragFactor;
+          ball.vy *= dragFactor;
+
+          // Cup Check with Lip-out Speed Threshold
+          const distToHole = Math.hypot(ball.x - holeData.holePos.x, ball.y - holeData.holePos.y);
+          const speed = Math.hypot(ball.vx, ball.vy);
+
+          if (distToHole < HOLE_R - 2) {
+            const lipThreshold = holeData.difficulty === 'HARD' ? 375 : 465;
+            if (speed < lipThreshold) {
+              ball.x = holeData.holePos.x;
+              ball.y = holeData.holePos.y;
+              ball.vx = 0;
+              ball.vy = 0;
+              phase = 'SUNK';
+              sfx.sink();
+              spawnConfetti(ball.x, ball.y);
+              onHoleCompleted();
+              return;
+            } else {
+              sfx.lip();
+              ball.vx *= 0.88;
+              ball.vy *= 0.88;
+              ball.vx += (Math.random() - 0.5) * 90;
+            }
+          }
+        }
+
+        if (Math.hypot(ball.vx, ball.vy) > 30) {
+          ball.trail.push({ x: ball.x, y: ball.y });
+          if (ball.trail.length > 16) ball.trail.shift();
+        }
+
+        if (Math.hypot(ball.vx, ball.vy) < 9) {
+          ball.vx = 0;
+          ball.vy = 0;
+          if (puttsUsed >= MAX_PUTTS) {
+            onOutOfPutts();
+          } else {
+            phase = 'AIMING';
+          }
+        }
+      }
+
+      function onHoleCompleted() {
+        scoreState.currentStreak += 1;
+        scoreState.totalSunk += 1;
+        scoreState.bestStreak = Math.max(scoreState.bestStreak, scoreState.currentStreak);
+        saveScoreState();
+
+        let label = '3-PUTT CLUTCH!';
+        if (puttsUsed === 1) label = 'HOLE IN ONE!';
+        else if (puttsUsed === 2) label = '2-PUTT CLEAN!';
+
+        document.getElementById('done-title').textContent = label;
+        document.getElementById('done-sub').textContent = `${holeData.name} cleared!`;
+        document.getElementById('done-putts').textContent = `${puttsUsed} / ${MAX_PUTTS}`;
+        document.getElementById('done-streak').textContent = `${scoreState.currentStreak}`;
+        document.getElementById('done-best').textContent = `${scoreState.bestStreak}`;
+
+        setTimeout(() => {
+          document.getElementById('screen-hole-done').classList.remove('hidden');
+        }, 550);
+      }
+
+      function onOutOfPutts() {
+        phase = 'BUST';
+        const endedRun = scoreState.currentStreak;
+        scoreState.currentStreak = 0;
+        saveScoreState();
+        sfx.bust();
+
+        document.getElementById('bust-sub').textContent =
+          endedRun === 1
+            ? `You made it 1 hole before 3-putting.`
+            : `You made it ${endedRun} holes before 3-putting.`;
+        document.getElementById('bust-run').textContent = `${endedRun}`;
+        document.getElementById('bust-best').textContent = `${scoreState.bestStreak}`;
+        document.getElementById('bust-total').textContent = `${scoreState.totalSunk}`;
+
+        setTimeout(() => {
+          document.getElementById('screen-bust').classList.remove('hidden');
+        }, 420);
+      }
+
+      // Render Loop
+      function draw() {
+        ctx.save();
+        if (shakeTime > 0) {
+          ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+        }
+
+        // Striped Turf Background
+        const stripeH = 30;
+        for (let y = 0; y < H; y += stripeH) {
+          ctx.fillStyle = (Math.floor(y / stripeH) % 2 === 0) ? '#2E6F40' : '#286338';
+          ctx.fillRect(0, y, W, stripeH);
+        }
+
+        // Sand Bunkers
+        for (const s of holeData.sandTraps) {
+          ctx.fillStyle = '#E6C78B';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, s.x, s.y, s.w, s.h, 14, true, true);
+        }
+
+        // Water Hazards
+        for (const wh of holeData.waterHazards) {
+          ctx.fillStyle = '#2563EB';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, wh.x, wh.y, wh.w, wh.h, 12, true, true);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 2;
+          const offset = Math.sin(animClock * 3) * 4;
+          ctx.beginPath();
+          ctx.moveTo(wh.x + 12, wh.y + wh.h * 0.4 + offset);
+          ctx.lineTo(wh.x + wh.w - 12, wh.y + wh.h * 0.4 + offset);
+          ctx.stroke();
+        }
+
+        // Boost Strips
+        for (const b of holeData.boosts) {
+          ctx.fillStyle = '#1D4ED8';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, b.x, b.y, b.w, b.h, 8, true, true);
+
+          ctx.strokeStyle = '#93C5FD';
+          ctx.lineWidth = 2.5;
+          const step = (animClock * 40) % 20;
+          for (let cy = b.y + b.h - 10 - step; cy > b.y + 8; cy -= 20) {
+            ctx.beginPath();
+            ctx.moveTo(b.x + 10, cy + 6);
+            ctx.lineTo(b.x + b.w / 2, cy);
+            ctx.lineTo(b.x + b.w - 10, cy + 6);
+            ctx.stroke();
+          }
+        }
+
+        // Cup / Hole
+        ctx.fillStyle = '#141414';
+        ctx.beginPath();
+        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(holeData.holePos.x, holeData.holePos.y, HOLE_R + 3, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Flagstick & Coral Pennant
+        ctx.strokeStyle = '#FAF8F5';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(holeData.holePos.x, holeData.holePos.y);
+        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 42);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FF3B30';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(holeData.holePos.x, holeData.holePos.y - 42);
+        ctx.lineTo(holeData.holePos.x + 22, holeData.holePos.y - 34);
+        ctx.lineTo(holeData.holePos.x, holeData.holePos.y - 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Walls & Moving Obstacles
+        ctx.fillStyle = '#FAF8F5';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 3;
+
+        for (const w of holeData.walls) {
+          roundRect(ctx, w.x, w.y, w.w, w.h, 6, true, true);
+        }
+
+        for (const m of holeData.movers) {
+          ctx.fillStyle = '#FFD60A';
+          roundRect(ctx, m.x, m.y, m.w, m.h, 6, true, true);
+        }
+
+        // Outer Frame Bumper
+        ctx.fillStyle = '#FAF8F5';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 3;
+        ctx.fillRect(0, 0, W, WALL_PAD);
+        ctx.fillRect(0, H - WALL_PAD, W, WALL_PAD);
+        ctx.fillRect(0, 0, WALL_PAD, H);
+        ctx.fillRect(W - WALL_PAD, 0, WALL_PAD, H);
+        ctx.strokeRect(WALL_PAD, WALL_PAD, W - WALL_PAD * 2, H - WALL_PAD * 2);
+
+        // Ball Ghost Trail
+        for (let i = 0; i < ball.trail.length; i++) {
+          const t = ball.trail[i];
+          const alpha = (i / ball.trail.length) * 0.28;
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.5 * (i / ball.trail.length)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Aim Slingshot Preview
+        if (drag.active && phase === 'AIMING') {
+          const dx = drag.startX - drag.currX;
+          const dy = drag.startY - drag.currY;
+          const dist = Math.hypot(dx, dy);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(drag.startX, drag.startY, 22, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (dist >= 6) {
+            const clamped = Math.min(dist, 140);
+            const ratio = clamped / 140;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const lineLen = 35 + ratio * 150;
+
+            ctx.save();
+            ctx.setLineDash([6, 6]);
+            ctx.strokeStyle = ratio > 0.8 ? '#FF3B30' : '#FAF8F5';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ball.x, ball.y);
+            ctx.lineTo(ball.x + nx * lineLen, ball.y + ny * lineLen);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Golf Ball
+        if (phase !== 'SUNK') {
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.beginPath();
+          ctx.arc(ball.x + 2, ball.y + 3, BALL_R, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141414';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Confetti Particles
+        for (const p of particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        }
+
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(x, y, w, h, r);
+        } else {
+          const rad = Math.min(r, w / 2, h / 2);
+          ctx.moveTo(x + rad, y);
+          ctx.arcTo(x + w, y, x + w, y + h, rad);
+          ctx.arcTo(x + w, y + h, x, y + h, rad);
+          ctx.arcTo(x, y + h, x, y, rad);
+          ctx.arcTo(x, y, x + w, y, rad);
+          ctx.closePath();
+        }
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // UI Button Wiring
+      function handleTeeOff(e) {
+        if (e && e.cancelable) e.preventDefault();
+        ensureAudio();
+        hideModals();
+        resizeCanvas();
+        phase = 'AIMING';
+        startFreshRandomHole();
+        phase = 'AIMING';
+      }
+
+      function handleNextHole(e) {
+        if (e && e.cancelable) e.preventDefault();
+        hideModals();
+        resizeCanvas();
+        phase = 'AIMING';
+        startFreshRandomHole();
+        phase = 'AIMING';
+      }
+
+      window.__teeOff = handleTeeOff;
+      window.__nextHole = handleNextHole;
+
+      function bindTap(id, fn) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let lastFire = 0;
+        const guarded = (e) => {
+          const now = Date.now();
+          if (now - lastFire < 180) return;
+          lastFire = now;
+          fn(e);
+        };
+        el.onclick = guarded;
+      }
+
+      bindTap('btn-play', handleTeeOff);
+      bindTap('btn-next-hole', handleNextHole);
+      bindTap('btn-new-run', handleNextHole);
+      bindTap('btn-reset', (e) => {
+        if (e && e.cancelable) e.preventDefault();
+        hideModals();
+        phase = 'AIMING';
+        loadHoleConfig(holeData);
+      });
+
+      document.getElementById('btn-sound').onclick = (e) => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
+      };
+
+      function recoverOnReturn() {
+        drag.active = false;
+        resizeCanvas();
+        if (audioCtx && soundEnabled && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) recoverOnReturn();
+      });
+      window.addEventListener('pageshow', recoverOnReturn);
+      window.addEventListener('focus', recoverOnReturn);
+
+      loadHoleConfig(holeData);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
