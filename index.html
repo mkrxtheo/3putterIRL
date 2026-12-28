@@ -586,7 +586,7 @@
           const archetype = archetypes[Math.floor(Math.random() * archetypes.length)];
           const name = pickUniqueHoleName();
 
-          const mode = Math.floor(Math.random() * 3); // 0: L->R, 1: R->L, 2: wrap
+          const mode = Math.floor(Math.random() * 3);
           const ballStart = {
             x: Math.round(mode === 1 ? W - 150 + Math.random() * 95 : 55 + Math.random() * 95),
             y: Math.round(520 + Math.random() * 82)
@@ -813,7 +813,7 @@
       // Game State
       let holeData = generateRandomHole(scoreState.currentStreak);
       let puttsUsed = 0;
-      let phase = 'START'; // 'START' | 'AIMING' | 'ROLLING' | 'SUNK' | 'BUST'
+      let phase = 'START';
 
       const ball = {
         x: holeData.ballStart.x,
@@ -1111,6 +1111,7 @@
               ball.y = holeData.holePos.y;
               ball.vx = 0;
               ball.vy = 0;
+              ball.trail = [];
               phase = 'SUNK';
               sfx.sink();
               spawnConfetti(ball.x, ball.y);
@@ -1133,6 +1134,7 @@
         if (Math.hypot(ball.vx, ball.vy) < 9) {
           ball.vx = 0;
           ball.vy = 0;
+          ball.trail = [];
           if (puttsUsed >= MAX_PUTTS) {
             onOutOfPutts();
           } else {
@@ -1294,14 +1296,16 @@
         ctx.fillRect(W - WALL_PAD, 0, WALL_PAD, H);
         ctx.strokeRect(WALL_PAD, WALL_PAD, W - WALL_PAD * 2, H - WALL_PAD * 2);
 
-        // Ball Ghost Trail
-        for (let i = 0; i < ball.trail.length; i++) {
-          const t = ball.trail[i];
-          const alpha = (i / ball.trail.length) * 0.28;
-          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-          ctx.beginPath();
-          ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.5 * (i / ball.trail.length)), 0, Math.PI * 2);
-          ctx.fill();
+        // Ball Ghost Trail (only while rolling)
+        if (phase === 'ROLLING') {
+          for (let i = 0; i < ball.trail.length; i++) {
+            const t = ball.trail[i];
+            const alpha = (i / ball.trail.length) * 0.28;
+            ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, BALL_R * (0.4 + 0.5 * (i / ball.trail.length)), 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Aim Slingshot Preview
